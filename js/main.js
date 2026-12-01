@@ -4,15 +4,16 @@
  * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG } from './config/GameConfig.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG } from './config/GameConfig.js';
 import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
+import { Environment } from './systems/Environment.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 5,
-  version: '0.5.0',
+  phase: 6,
+  version: '0.6.0',
 });
 
 export const gameState = new GameState({
@@ -20,6 +21,7 @@ export const gameState = new GameState({
 });
 let renderer = null;
 let inputManager = null;
+let environment = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -103,10 +105,10 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment) {
   activeRenderer.setRenderCallback((ctx) => {
     stateManager.updateTiming(performance.now());
-    activeRenderer._renderPlaceholderScene(ctx);
+    activeEnvironment.render(ctx);
     activeInput.update();
   });
 
@@ -149,7 +151,11 @@ async function initializeApplication() {
       logicalHeight: INPUT_CONFIG.logicalHeight,
       preventDefaultKeys: INPUT_CONFIG.preventDefaultKeys,
     });
-    bindSystems(renderer, gameState, inputManager);
+    environment = new Environment({
+      width: ENVIRONMENT_CONFIG.chamberBounds.width,
+      height: ENVIRONMENT_CONFIG.chamberBounds.height,
+    });
+    bindSystems(renderer, gameState, inputManager, environment);
     gameState.initialize();
     await delay(160);
 
