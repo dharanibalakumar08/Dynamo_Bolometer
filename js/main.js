@@ -1,20 +1,22 @@
 /**
- * DYNAMO BOLOMETER - Application Entry Point (Phase 03)
+ * DYNAMO BOLOMETER - Application Entry Point (Phase 04)
  * Coordinates DOM initialization, loading screen progression,
- * centralized GameState lifecycle management, and Canvas Renderer startup.
+ * centralized GameState lifecycle management, Canvas Renderer, and InputManager.
  */
 
-import { Renderer } from './systems/Renderer.js';
+import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
+import { InputManager } from './systems/InputManager.js';
 
 const APP_INFO = Object.freeze({
   name: 'DYNAMO BOLOMETER',
-  phase: 3,
-  version: '0.3.0',
+  phase: 4,
+  version: '0.4.0',
 });
 
 export const gameState = new GameState();
 let renderer = null;
+let inputManager = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -30,6 +32,14 @@ export function getGameState() {
  */
 export function getRenderer() {
   return renderer;
+}
+
+/**
+ * Returns the active InputManager instance, if initialized.
+ * @returns {InputManager|null}
+ */
+export function getInputManager() {
+  return inputManager;
 }
 
 /**
@@ -85,24 +95,31 @@ function delay(ms) {
 }
 
 /**
- * Connects GameState lifecycle notifications and centralized frame timing with Renderer.
- * Pausing preserves the rendering loop without destroying the renderer.
+ * Connects GameState lifecycle notifications, centralized timing, Renderer, and InputManager.
  * @param {Renderer} activeRenderer
  * @param {GameState} stateManager
+ * @param {InputManager} activeInput
  */
-function bindLifecycleToRenderer(activeRenderer, stateManager) {
+function bindSystems(activeRenderer, stateManager, activeInput) {
   activeRenderer.setRenderCallback((ctx) => {
     stateManager.updateTiming(performance.now());
     activeRenderer._renderPlaceholderScene(ctx);
+    activeInput.update();
   });
 
   stateManager.subscribe(({ previousState, currentState }) => {
     console.info(`[${APP_INFO.name}] State transition: ${previousState} -> ${currentState}`);
-    if (currentState === GAME_STATES.STOPPED || currentState === GAME_STATES.ERROR) {
+    if (currentState === GAME_STATES.PAUSED) {
+      activeInput.clearKeys();
+    } else if (currentState === GAME_STATES.STOPPED || currentState === GAME_STATES.ERROR) {
       activeRenderer.stop();
+      activeInput.destroy();
     } else if (currentState === GAME_STATES.READY || currentState === GAME_STATES.RUNNING) {
       if (!activeRenderer.isRunning) {
         activeRenderer.start();
+      }
+      if (!activeInput.isAttached()) {
+        activeInput.attach();
       }
     }
   });
@@ -119,9 +136,13 @@ async function initializeApplication() {
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 25, 'Checking simulation viewport...');
     await delay(160);
 
-    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing rendering and state systems...');
+    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing rendering, state, and input systems...');
     renderer = new Renderer(elements.canvas);
-    bindLifecycleToRenderer(renderer, gameState);
+    inputManager = new InputManager(elements.canvas, {
+      logicalWidth: LOGICAL_WIDTH,
+      logicalHeight: LOGICAL_HEIGHT,
+    });
+    bindSystems(renderer, gameState, inputManager);
     gameState.initialize();
     await delay(160);
 
@@ -133,6 +154,7 @@ async function initializeApplication() {
 
     renderer.resize();
     window.addEventListener('resize', () => renderer.resize());
+    window.addEventListener('beforeunload', () => inputManager?.destroy());
     renderer.start();
     gameState.start();
 
