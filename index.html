@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DYNAMO BOLOMETER - 2D hydroelectric turbine pit thermal simulation game.">
+  <title>DYNAMO BOLOMETER</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-panel">
+      <div class="loading-tag">SIMULATION SYSTEM // INITIALIZATION</div>
+      <h1 class="loading-title">DYNAMO BOLOMETER</h1>
+      <p class="loading-subtitle">Hydroelectric Turbine Pit Thermal Mapping Simulation</p>
+      <div class="loading-bar-track" aria-hidden="true">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Initializing application...</p>
+    </div>
+  </div>
+
+  <main id="app-container" class="app-container is-hidden">
+    <section class="viewport-frame" aria-label="Simulation Viewport">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+      <div id="init-overlay" class="init-overlay">
+        <h2>DYNAMO BOLOMETER</h2>
+        <p>Application initialized. Ready for Phase 02 rendering engine.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
+
