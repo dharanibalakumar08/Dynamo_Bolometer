@@ -4,18 +4,19 @@
  * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG } from './config/GameConfig.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG } from './config/GameConfig.js';
 import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
 import { Environment } from './systems/Environment.js';
 import { EnvironmentLighting } from './systems/EnvironmentLighting.js';
 import { Technician } from './entities/Technician.js';
+import { PhysicsSystem } from './systems/PhysicsSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 8,
-  version: '0.8.0',
+  phase: 9,
+  version: '0.9.0',
 });
 
 export const gameState = new GameState({
@@ -26,6 +27,7 @@ let inputManager = null;
 let environment = null;
 let environmentLighting = null;
 let technician = null;
+let physicsSystem = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -57,6 +59,25 @@ export function getInputManager() {
  */
 export function getTechnician() {
   return technician;
+}
+
+/**
+ * Returns the active PhysicsSystem instance, if initialized.
+ * @returns {PhysicsSystem|null}
+ */
+export function getPhysicsSystem() {
+  return physicsSystem;
+}
+
+/**
+ * Reads horizontal movement direction (-1, 0, 1) from configurable GameConfig bindings.
+ * @param {InputManager} activeInput
+ * @returns {number}
+ */
+function getHorizontalMoveInput(activeInput) {
+  const leftPressed = INPUT_CONFIG.keyBindings.repositionLeft.some((code) => activeInput.isKeyDown(code));
+  const rightPressed = INPUT_CONFIG.keyBindings.repositionRight.some((code) => activeInput.isKeyDown(code));
+  return (rightPressed ? 1 : 0) - (leftPressed ? 1 : 0);
 }
 
 /**
@@ -117,9 +138,12 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activePhysics) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
+    if (stateManager.isRunning()) {
+      activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
+    }
     activeEnvironment.render(ctx);
     activeTechnician.render(ctx);
     activeLighting.render(ctx, timing.elapsedGameTime);
@@ -180,7 +204,8 @@ async function initializeApplication() {
       facing: 1,
       visible: true,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician);
+    physicsSystem = new PhysicsSystem(technician, PHYSICS_CONFIG);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, physicsSystem);
     gameState.initialize();
     await delay(160);
 

@@ -229,6 +229,30 @@ export const LEVEL_CONFIG = deepFreeze({
 });
 
 /**
+ * K. Technician Movement & Environment Physics Configuration (provisional placeholders)
+ */
+export const PHYSICS_CONFIG = deepFreeze({
+  acceleration: 1400, // [PROVISIONAL DEFAULT] px/s^2
+  maxSpeed: 220, // [PROVISIONAL DEFAULT] px/s
+  groundFriction: 1800, // [PROVISIONAL DEFAULT] px/s^2 deceleration
+  gravity: 1200, // [PROVISIONAL DEFAULT] px/s^2
+  maxFallSpeed: 650, // [PROVISIONAL DEFAULT] px/s
+  maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Physics step delta clamp in seconds
+  chamberBounds: {
+    minX: 44, // [ESTABLISHED] Left concrete wall inner edge
+    maxX: 1236, // [ESTABLISHED] Right concrete wall inner edge
+    floorY: 648, // [ESTABLISHED] Main chamber floor Y
+  },
+  surfaces: [
+    { id: 'main_floor', x1: 44, x2: 1236, y: 648, type: 'floor' },
+    { id: 'catwalk_upper_left', x1: 44, x2: 344, y: 228, type: 'walkway' },
+    { id: 'catwalk_upper_right', x1: 936, x2: 1236, y: 228, type: 'walkway' },
+    { id: 'platform_mid_left', x1: 44, x2: 284, y: 396, type: 'platform' },
+    { id: 'platform_mid_right', x1: 996, x2: 1236, y: 396, type: 'platform' },
+  ],
+});
+
+/**
  * Validates critical invariants required by the Master Rulebook.
  */
 function validateConfiguration() {
@@ -262,5 +286,6 @@ export const CONFIG = deepFreeze({
   THERMAL: THERMAL_CONFIG,
   TORQUE: TORQUE_CONFIG,
   LEVEL: LEVEL_CONFIG,
+  PHYSICS: PHYSICS_CONFIG,
 });
 
