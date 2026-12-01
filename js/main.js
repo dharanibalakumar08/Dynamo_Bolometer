@@ -9,11 +9,12 @@ import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
 import { Environment } from './systems/Environment.js';
+import { EnvironmentLighting } from './systems/EnvironmentLighting.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 6,
-  version: '0.6.0',
+  phase: 7,
+  version: '0.7.0',
 });
 
 export const gameState = new GameState({
@@ -22,6 +23,7 @@ export const gameState = new GameState({
 let renderer = null;
 let inputManager = null;
 let environment = null;
+let environmentLighting = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -105,10 +107,11 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting) {
   activeRenderer.setRenderCallback((ctx) => {
-    stateManager.updateTiming(performance.now());
+    const timing = stateManager.updateTiming(performance.now());
     activeEnvironment.render(ctx);
+    activeLighting.render(ctx, timing.elapsedGameTime);
     activeInput.update();
   });
 
@@ -155,7 +158,11 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment);
+    environmentLighting = new EnvironmentLighting({
+      width: ENVIRONMENT_CONFIG.chamberBounds.width,
+      height: ENVIRONMENT_CONFIG.chamberBounds.height,
+    });
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting);
     gameState.initialize();
     await delay(160);
 
