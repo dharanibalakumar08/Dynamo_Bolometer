@@ -10,11 +10,12 @@ import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
 import { Environment } from './systems/Environment.js';
 import { EnvironmentLighting } from './systems/EnvironmentLighting.js';
+import { Technician } from './entities/Technician.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 7,
-  version: '0.7.0',
+  phase: 8,
+  version: '0.8.0',
 });
 
 export const gameState = new GameState({
@@ -24,6 +25,7 @@ let renderer = null;
 let inputManager = null;
 let environment = null;
 let environmentLighting = null;
+let technician = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -47,6 +49,14 @@ export function getRenderer() {
  */
 export function getInputManager() {
   return inputManager;
+}
+
+/**
+ * Returns the active Technician entity instance, if initialized.
+ * @returns {Technician|null}
+ */
+export function getTechnician() {
+  return technician;
 }
 
 /**
@@ -107,10 +117,11 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     activeEnvironment.render(ctx);
+    activeTechnician.render(ctx);
     activeLighting.render(ctx, timing.elapsedGameTime);
     activeInput.update();
   });
@@ -162,7 +173,14 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting);
+    technician = new Technician({
+      x: 340,
+      y: 648,
+      scale: 1,
+      facing: 1,
+      visible: true,
+    });
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician);
     gameState.initialize();
     await delay(160);
 
