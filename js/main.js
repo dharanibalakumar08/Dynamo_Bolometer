@@ -1,20 +1,23 @@
 /**
- * DYNAMO BOLOMETER - Application Entry Point (Phase 04)
+ * DYNAMO BOLOMETER - Application Entry Point (Phase 05)
  * Coordinates DOM initialization, loading screen progression,
- * centralized GameState lifecycle management, Canvas Renderer, and InputManager.
+ * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './systems/Renderer.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG } from './config/GameConfig.js';
+import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
 
 const APP_INFO = Object.freeze({
-  name: 'DYNAMO BOLOMETER',
-  phase: 4,
-  version: '0.4.0',
+  name: GAME_CONFIG.name,
+  phase: 5,
+  version: '0.5.0',
 });
 
-export const gameState = new GameState();
+export const gameState = new GameState({
+  maxDeltaTime: GAME_CONFIG.maxDeltaTime,
+});
 let renderer = null;
 let inputManager = null;
 
@@ -137,10 +140,14 @@ async function initializeApplication() {
     await delay(160);
 
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing rendering, state, and input systems...');
-    renderer = new Renderer(elements.canvas);
+    renderer = new Renderer(elements.canvas, {
+      logicalWidth: RENDER_CONFIG.logicalWidth,
+      logicalHeight: RENDER_CONFIG.logicalHeight,
+    });
     inputManager = new InputManager(elements.canvas, {
-      logicalWidth: LOGICAL_WIDTH,
-      logicalHeight: LOGICAL_HEIGHT,
+      logicalWidth: INPUT_CONFIG.logicalWidth,
+      logicalHeight: INPUT_CONFIG.logicalHeight,
+      preventDefaultKeys: INPUT_CONFIG.preventDefaultKeys,
     });
     bindSystems(renderer, gameState, inputManager);
     gameState.initialize();

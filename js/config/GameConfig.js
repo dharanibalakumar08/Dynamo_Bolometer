@@ -1,0 +1,266 @@
+/**
+ * DYNAMO BOLOMETER - Centralized Game Configuration (Phase 05)
+ *
+ * Single source of truth for established specifications and clearly labeled
+ * provisional defaults for future simulation systems.
+ *
+ * Note on value classification:
+ * - [ESTABLISHED]: Explicitly specified by the Master Game Rulebook or verified core architecture.
+ * - [PROVISIONAL DEFAULT]: Placeholder tuning value for future phases; subject to calibration.
+ */
+
+const LOG_PREFIX = '[DYNAMO BOLOMETER]';
+
+/**
+ * Recursively freezes an object graph to prevent accidental runtime mutation.
+ * @template T
+ * @param {T} obj
+ * @returns {T}
+ */
+function deepFreeze(obj) {
+  if (obj === null || typeof obj !== 'object') {
+    return obj;
+  }
+
+  Object.freeze(obj);
+  for (const key of Object.keys(obj)) {
+    const value = obj[key];
+    if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+      deepFreeze(value);
+    }
+  }
+  return obj;
+}
+
+/**
+ * A. Core Game Configuration
+ */
+export const GAME_CONFIG = deepFreeze({
+  name: 'DYNAMO BOLOMETER', // [ESTABLISHED]
+  genre: 'Simulation', // [ESTABLISHED]
+  difficulty: 'Hard', // [ESTABLISHED]
+  logicalWidth: 1280, // [ESTABLISHED]
+  logicalHeight: 720, // [ESTABLISHED]
+  aspectRatio: 16 / 9, // [ESTABLISHED]
+  targetFPS: 60, // [ESTABLISHED]
+  maxDeltaTime: 0.1, // [ESTABLISHED] Frame-spike cap in seconds
+  totalLevels: 5, // [ESTABLISHED] Exactly five planned levels
+});
+
+/**
+ * B. Rendering Configuration (compatible with Renderer.js)
+ */
+export const RENDER_CONFIG = deepFreeze({
+  logicalWidth: GAME_CONFIG.logicalWidth, // [ESTABLISHED]
+  logicalHeight: GAME_CONFIG.logicalHeight, // [ESTABLISHED]
+  aspectRatio: GAME_CONFIG.aspectRatio, // [ESTABLISHED]
+  targetFPS: GAME_CONFIG.targetFPS, // [ESTABLISHED]
+  maxDevicePixelRatio: 2, // [ESTABLISHED] HiDPI cap used by Renderer.js
+  minViewportWidth: 320, // [ESTABLISHED]
+  minViewportHeight: 180, // [ESTABLISHED]
+  backgroundColor: '#070b10', // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * C. Input Configuration (compatible with InputManager.js)
+ * Key bindings are structural placeholders only; no gameplay actions are bound in Phase 05.
+ */
+export const INPUT_CONFIG = deepFreeze({
+  logicalWidth: GAME_CONFIG.logicalWidth, // [ESTABLISHED]
+  logicalHeight: GAME_CONFIG.logicalHeight, // [ESTABLISHED]
+  preventDefaultKeys: [], // [ESTABLISHED] Do not block ordinary browser shortcuts
+  keyBindings: {
+    // [PROVISIONAL DEFAULT] Future configurable KeyboardEvent.code placeholders
+    repositionUp: ['KeyW', 'ArrowUp'],
+    repositionDown: ['KeyS', 'ArrowDown'],
+    repositionLeft: ['KeyA', 'ArrowLeft'],
+    repositionRight: ['KeyD', 'ArrowRight'],
+    spotlightToggle: ['Space'],
+    pauseToggle: ['Escape', 'KeyP'],
+  },
+  mouse: {
+    // [PROVISIONAL DEFAULT]
+    primaryButton: 0,
+    secondaryButton: 2,
+  },
+});
+
+/**
+ * D. Hydroelectric Turbine Pit Environment Configuration
+ */
+export const ENVIRONMENT_CONFIG = deepFreeze({
+  environmentType: 'Hydroelectric Turbine Pits', // [ESTABLISHED]
+  visualAtmosphere: 'Dark Industrial Chambers', // [ESTABLISHED]
+  visibilityMode: 'Restricted Rotating Spotlight Cone', // [ESTABLISHED]
+  chamberBounds: {
+    // [ESTABLISHED] Logical 2D chamber space
+    x: 0,
+    y: 0,
+    width: GAME_CONFIG.logicalWidth,
+    height: GAME_CONFIG.logicalHeight,
+  },
+  ambientDarknessAlpha: 0.92, // [PROVISIONAL DEFAULT]
+  gridMinorStep: 40, // [PROVISIONAL DEFAULT]
+  gridMajorStep: 160, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * E. Flywheel Configuration (provisional operational placeholders)
+ */
+export const FLYWHEEL_CONFIG = deepFreeze({
+  initialRPM: 1200, // [PROVISIONAL DEFAULT]
+  minRPM: 0, // [PROVISIONAL DEFAULT]
+  maxRPM: 3600, // [PROVISIONAL DEFAULT]
+  nominalRPM: 1800, // [PROVISIONAL DEFAULT]
+  baseAngularSpeed: 1.5, // [PROVISIONAL DEFAULT] radians/sec baseline
+  backspinTorqueSensitivity: 1.0, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * F. Flywheel-Coil Bolometer Assembly Configuration (provisional placeholders)
+ */
+export const BOLOMETER_CONFIG = deepFreeze({
+  coilOutputMin: 0, // [PROVISIONAL DEFAULT]
+  coilOutputMax: 100, // [PROVISIONAL DEFAULT]
+  coilNominalOutput: 65, // [PROVISIONAL DEFAULT]
+  sensorBaseTemp: 24, // [PROVISIONAL DEFAULT] °C
+  sensorMaxTemp: 120, // [PROVISIONAL DEFAULT] °C
+  sensorOverheatThreshold: 95, // [PROVISIONAL DEFAULT] °C
+  thermalSignalMin: 0, // [PROVISIONAL DEFAULT]
+  thermalSignalMax: 1, // [PROVISIONAL DEFAULT] Normalized signal strength
+  aimAlignmentToleranceRad: 0.12, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * G. Rotating Spotlight Cone Configuration
+ */
+export const SPOTLIGHT_CONFIG = deepFreeze({
+  visibilityRestricted: true, // [ESTABLISHED] Areas outside spotlight remain dark/obscured
+  coneAngleRad: Math.PI / 5, // [PROVISIONAL DEFAULT] 36° cone
+  coneRange: 520, // [PROVISIONAL DEFAULT] Logical pixels
+  rotationSpeedRadPerSec: 0.85, // [PROVISIONAL DEFAULT]
+  intensity: 0.9, // [PROVISIONAL DEFAULT]
+  edgeSoftness: 0.25, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * H. Thermal Source & Mapping Configuration (provisional placeholders)
+ */
+export const THERMAL_CONFIG = deepFreeze({
+  maxPlannedHeatSources: 8, // [PROVISIONAL DEFAULT] Upper bound across levels
+  detectionRange: 480, // [PROVISIONAL DEFAULT] Logical pixels
+  signalThreshold: 0.35, // [PROVISIONAL DEFAULT] Minimum normalized signal to register
+  mappingLockDurationSec: 1.5, // [PROVISIONAL DEFAULT] Hold time to confirm mapping
+  heatDecayRate: 0.25, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * I. Backspin Torque Spike Configuration
+ */
+export const TORQUE_CONFIG = deepFreeze({
+  enabled: true, // [ESTABLISHED] Core mandatory gameplay challenge
+  minTorque: 0, // [PROVISIONAL DEFAULT]
+  maxTorque: 100, // [PROVISIONAL DEFAULT]
+  warningThreshold: 60, // [PROVISIONAL DEFAULT]
+  spikeThreshold: 80, // [PROVISIONAL DEFAULT]
+  recoveryRate: 15, // [PROVISIONAL DEFAULT] Units per second
+  stabilizationDamping: 0.85, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * J. Five-Level Structure Configuration
+ * Level IDs, names, difficulties, and core focus reflect the Master Rulebook.
+ * Numeric intensity and heat-source counts are provisional defaults for balancing.
+ */
+export const LEVEL_CONFIG = deepFreeze({
+  totalLevels: GAME_CONFIG.totalLevels, // [ESTABLISHED]
+  levels: [
+    {
+      id: 1, // [ESTABLISHED]
+      name: 'Guided Starter Stage', // [ESTABLISHED]
+      difficulty: 'Easy', // [ESTABLISHED]
+      environmentId: 'turbine_pit_sector_01', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 2, // [PROVISIONAL DEFAULT]
+      plannedTorqueIntensity: 0.15, // [PROVISIONAL DEFAULT]
+      spotlightRestrictions: 'wide_calm_cone', // [PROVISIONAL DEFAULT]
+      mappingObjective: 'Practice flywheel-coil bolometer aiming and map hidden heat sources in a calm turbine pit.', // [ESTABLISHED]
+    },
+    {
+      id: 2, // [ESTABLISHED]
+      name: 'Basic Heat Mapping', // [ESTABLISHED]
+      difficulty: 'Easy', // [ESTABLISHED]
+      environmentId: 'turbine_pit_sector_02', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 3, // [PROVISIONAL DEFAULT]
+      plannedTorqueIntensity: 0.25, // [PROVISIONAL DEFAULT]
+      spotlightRestrictions: 'standard_rotating_cone', // [PROVISIONAL DEFAULT]
+      mappingObjective: 'Inspect expanded chamber areas using independent sensor aiming to map heat sources.', // [ESTABLISHED]
+    },
+    {
+      id: 3, // [ESTABLISHED]
+      name: 'Multi-Node Detection', // [ESTABLISHED]
+      difficulty: 'Medium', // [ESTABLISHED]
+      environmentId: 'turbine_pit_sector_03', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 4, // [PROVISIONAL DEFAULT]
+      plannedTorqueIntensity: 0.45, // [PROVISIONAL DEFAULT]
+      spotlightRestrictions: 'narrowed_rotating_cone', // [PROVISIONAL DEFAULT]
+      mappingObjective: 'Detect and map multiple hidden heat sources across complex chamber layouts with higher precision.', // [ESTABLISHED]
+    },
+    {
+      id: 4, // [ESTABLISHED]
+      name: 'Dynamic Turbine Chambers', // [ESTABLISHED]
+      difficulty: 'Medium', // [ESTABLISHED]
+      environmentId: 'turbine_pit_sector_04', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 5, // [PROVISIONAL DEFAULT]
+      plannedTorqueIntensity: 0.70, // [PROVISIONAL DEFAULT]
+      spotlightRestrictions: 'restricted_dynamic_cone', // [PROVISIONAL DEFAULT]
+      mappingObjective: 'Respond to changing mechanical conditions and moderate backspin torque spikes by repositioning sensors.', // [ESTABLISHED]
+    },
+    {
+      id: 5, // [ESTABLISHED]
+      name: 'Maximum Torque Challenge', // [ESTABLISHED]
+      difficulty: 'Hard', // [ESTABLISHED]
+      environmentId: 'turbine_pit_sector_05', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 6, // [PROVISIONAL DEFAULT]
+      plannedTorqueIntensity: 1.0, // [PROVISIONAL DEFAULT]
+      spotlightRestrictions: 'tight_high_restriction_cone', // [PROVISIONAL DEFAULT]
+      mappingObjective: 'Complete full thermal mapping under restricted spotlight visibility and strong backspin torque spikes.', // [ESTABLISHED]
+    },
+  ],
+});
+
+/**
+ * Validates critical invariants required by the Master Rulebook.
+ */
+function validateConfiguration() {
+  if (GAME_CONFIG.name !== 'DYNAMO BOLOMETER') {
+    throw new Error(`${LOG_PREFIX} Invalid GAME_CONFIG.name.`);
+  }
+  if (GAME_CONFIG.logicalWidth !== 1280 || GAME_CONFIG.logicalHeight !== 720) {
+    throw new Error(`${LOG_PREFIX} Logical resolution must remain 1280x720.`);
+  }
+  if (GAME_CONFIG.targetFPS !== 60) {
+    throw new Error(`${LOG_PREFIX} Target frame rate must be 60 FPS.`);
+  }
+  if (GAME_CONFIG.maxDeltaTime <= 0 || GAME_CONFIG.maxDeltaTime > 0.25) {
+    throw new Error(`${LOG_PREFIX} Invalid maxDeltaTime.`);
+  }
+  if (LEVEL_CONFIG.totalLevels !== 5 || LEVEL_CONFIG.levels.length !== 5) {
+    throw new Error(`${LOG_PREFIX} LEVEL_CONFIG must define exactly 5 levels.`);
+  }
+}
+
+validateConfiguration();
+
+export const CONFIG = deepFreeze({
+  GAME: GAME_CONFIG,
+  RENDER: RENDER_CONFIG,
+  INPUT: INPUT_CONFIG,
+  ENVIRONMENT: ENVIRONMENT_CONFIG,
+  FLYWHEEL: FLYWHEEL_CONFIG,
+  BOLOMETER: BOLOMETER_CONFIG,
+  SPOTLIGHT: SPOTLIGHT_CONFIG,
+  THERMAL: THERMAL_CONFIG,
+  TORQUE: TORQUE_CONFIG,
+  LEVEL: LEVEL_CONFIG,
+});
+
