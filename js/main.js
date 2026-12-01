@@ -1,12 +1,14 @@
 /**
- * DYNAMO BOLOMETER - Application Entry Point (Phase 01)
- * Handles basic DOM verification, loading screen progression, and startup initialization.
+ * DYNAMO BOLOMETER - Application Entry Point (Phase 02)
+ * Handles DOM verification, loading screen progression, and Renderer startup.
  */
+
+import { Renderer } from './systems/Renderer.js';
 
 const APP_INFO = Object.freeze({
   name: 'DYNAMO BOLOMETER',
-  phase: 1,
-  version: '0.1.0',
+  phase: 2,
+  version: '0.2.0',
 });
 
 /**
@@ -62,30 +64,30 @@ function delay(ms) {
 }
 
 /**
- * Runs the Phase 01 application initialization sequence.
+ * Runs the application initialization sequence and starts the Canvas Renderer.
  */
 async function initializeApplication() {
   try {
     const elements = getRequiredElements();
 
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 25, 'Checking simulation viewport...');
-    await delay(180);
+    await delay(160);
 
-    const context = elements.canvas.getContext('2d');
-    if (!context) {
-      throw new Error(`${APP_INFO.name}: 2D Canvas context is not supported in this browser.`);
-    }
-
-    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 70, 'Preparing application modules...');
-    await delay(180);
+    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing canvas rendering engine...');
+    const renderer = new Renderer(elements.canvas);
+    await delay(160);
 
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 100, `${APP_INFO.name} ready.`);
-    await delay(220);
+    await delay(200);
 
     elements.loadingScreen.classList.add('is-hidden');
     elements.appContainer.classList.remove('is-hidden');
 
-    console.info(`[${APP_INFO.name}] Phase 0${APP_INFO.phase} initialization complete (v${APP_INFO.version}).`);
+    renderer.resize();
+    window.addEventListener('resize', () => renderer.resize());
+    renderer.start();
+
+    console.info(`[${APP_INFO.name}] Phase 0${APP_INFO.phase} rendering engine started (v${APP_INFO.version}).`);
   } catch (error) {
     console.error(error);
     const statusElement = document.getElementById('loading-status');
@@ -96,4 +98,3 @@ async function initializeApplication() {
 }
 
 window.addEventListener('DOMContentLoaded', initializeApplication);
-
