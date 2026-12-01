@@ -1,15 +1,36 @@
 /**
- * DYNAMO BOLOMETER - Application Entry Point (Phase 02)
- * Handles DOM verification, loading screen progression, and Renderer startup.
+ * DYNAMO BOLOMETER - Application Entry Point (Phase 03)
+ * Coordinates DOM initialization, loading screen progression,
+ * centralized GameState lifecycle management, and Canvas Renderer startup.
  */
 
 import { Renderer } from './systems/Renderer.js';
+import { GameState, GAME_STATES } from './systems/GameState.js';
 
 const APP_INFO = Object.freeze({
   name: 'DYNAMO BOLOMETER',
-  phase: 2,
-  version: '0.2.0',
+  phase: 3,
+  version: '0.3.0',
 });
+
+export const gameState = new GameState();
+let renderer = null;
+
+/**
+ * Returns the active centralized GameState instance.
+ * @returns {GameState}
+ */
+export function getGameState() {
+  return gameState;
+}
+
+/**
+ * Returns the active Canvas Renderer instance, if initialized.
+ * @returns {Renderer|null}
+ */
+export function getRenderer() {
+  return renderer;
+}
 
 /**
  * Updates the loading screen progress bar and status message.
@@ -64,7 +85,32 @@ function delay(ms) {
 }
 
 /**
- * Runs the application initialization sequence and starts the Canvas Renderer.
+ * Connects GameState lifecycle notifications and centralized frame timing with Renderer.
+ * Pausing preserves the rendering loop without destroying the renderer.
+ * @param {Renderer} activeRenderer
+ * @param {GameState} stateManager
+ */
+function bindLifecycleToRenderer(activeRenderer, stateManager) {
+  activeRenderer.setRenderCallback((ctx) => {
+    stateManager.updateTiming(performance.now());
+    activeRenderer._renderPlaceholderScene(ctx);
+  });
+
+  stateManager.subscribe(({ previousState, currentState }) => {
+    console.info(`[${APP_INFO.name}] State transition: ${previousState} -> ${currentState}`);
+    if (currentState === GAME_STATES.STOPPED || currentState === GAME_STATES.ERROR) {
+      activeRenderer.stop();
+    } else if (currentState === GAME_STATES.READY || currentState === GAME_STATES.RUNNING) {
+      if (!activeRenderer.isRunning) {
+        activeRenderer.start();
+      }
+    }
+  });
+}
+
+/**
+ * Runs the application initialization sequence, transitions GameState to READY,
+ * reveals the viewport, and starts the simulation lifecycle.
  */
 async function initializeApplication() {
   try {
@@ -73,8 +119,10 @@ async function initializeApplication() {
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 25, 'Checking simulation viewport...');
     await delay(160);
 
-    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing canvas rendering engine...');
-    const renderer = new Renderer(elements.canvas);
+    setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 65, 'Initializing rendering and state systems...');
+    renderer = new Renderer(elements.canvas);
+    bindLifecycleToRenderer(renderer, gameState);
+    gameState.initialize();
     await delay(160);
 
     setLoadingProgress(elements.loadingBarFill, elements.loadingStatus, 100, `${APP_INFO.name} ready.`);
@@ -86,10 +134,12 @@ async function initializeApplication() {
     renderer.resize();
     window.addEventListener('resize', () => renderer.resize());
     renderer.start();
+    gameState.start();
 
-    console.info(`[${APP_INFO.name}] Phase 0${APP_INFO.phase} rendering engine started (v${APP_INFO.version}).`);
+    console.info(`[${APP_INFO.name}] Phase 0${APP_INFO.phase} initialization complete (v${APP_INFO.version}).`);
   } catch (error) {
-    console.error(error);
+    console.error(`[${APP_INFO.name}] Initialization failure:`, error);
+    gameState.setError(error);
     const statusElement = document.getElementById('loading-status');
     if (statusElement) {
       statusElement.textContent = `Initialization error: ${error.message}`;
