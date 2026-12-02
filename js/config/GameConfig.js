@@ -303,56 +303,73 @@ export const TORQUE_CONFIG = deepFreeze({
  */
 export const LEVEL_CONFIG = deepFreeze({
   totalLevels: GAME_CONFIG.totalLevels, // [ESTABLISHED]
+  initialUnlockedLevelId: 1, // [ESTABLISHED] Level 1 unlocked by default
+  requiredMappingPercent: 100, // [ESTABLISHED] Full mapping required to complete a level
   levels: [
     {
       id: 1, // [ESTABLISHED]
+      levelNumber: 1, // [ESTABLISHED]
       name: 'Guided Starter Stage', // [ESTABLISHED]
       difficulty: 'Easy', // [ESTABLISHED]
+      description: 'Calm hydroelectric turbine pit introduction to flywheel-coil bolometer aiming and basic thermal mapping.',
       environmentId: 'turbine_pit_sector_01', // [PROVISIONAL DEFAULT]
       plannedHeatSourceCount: 2, // [PROVISIONAL DEFAULT]
+      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
       plannedTorqueIntensity: 0.15, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'wide_calm_cone', // [PROVISIONAL DEFAULT]
-      mappingObjective: 'Practice flywheel-coil bolometer aiming and map hidden heat sources in a calm turbine pit.', // [ESTABLISHED]
+      mappingObjective: 'Learn to operate the flywheel-coil bolometer and map hidden heat sources in a calm turbine pit.', // [ESTABLISHED]
     },
     {
       id: 2, // [ESTABLISHED]
+      levelNumber: 2, // [ESTABLISHED]
       name: 'Basic Heat Mapping', // [ESTABLISHED]
       difficulty: 'Easy', // [ESTABLISHED]
+      description: 'Expanded turbine chamber inspection requiring independent sensor aiming and repositioning.',
       environmentId: 'turbine_pit_sector_02', // [PROVISIONAL DEFAULT]
       plannedHeatSourceCount: 3, // [PROVISIONAL DEFAULT]
+      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
       plannedTorqueIntensity: 0.25, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'standard_rotating_cone', // [PROVISIONAL DEFAULT]
-      mappingObjective: 'Inspect expanded chamber areas using independent sensor aiming to map heat sources.', // [ESTABLISHED]
+      mappingObjective: 'Detect and map additional heat sources while independently aiming and repositioning the sensor.', // [ESTABLISHED]
     },
     {
       id: 3, // [ESTABLISHED]
+      levelNumber: 3, // [ESTABLISHED]
       name: 'Multi-Node Detection', // [ESTABLISHED]
       difficulty: 'Medium', // [ESTABLISHED]
+      description: 'Complex turbine pit layout with multiple concealed thermal nodes requiring accurate alignment.',
       environmentId: 'turbine_pit_sector_03', // [PROVISIONAL DEFAULT]
       plannedHeatSourceCount: 4, // [PROVISIONAL DEFAULT]
+      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
       plannedTorqueIntensity: 0.45, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'narrowed_rotating_cone', // [PROVISIONAL DEFAULT]
-      mappingObjective: 'Detect and map multiple hidden heat sources across complex chamber layouts with higher precision.', // [ESTABLISHED]
+      mappingObjective: 'Locate multiple hidden thermal sources across complex chamber layouts using accurate aiming.', // [ESTABLISHED]
     },
     {
       id: 4, // [ESTABLISHED]
+      levelNumber: 4, // [ESTABLISHED]
       name: 'Dynamic Turbine Chambers', // [ESTABLISHED]
       difficulty: 'Medium', // [ESTABLISHED]
+      description: 'Dynamic mechanical conditions and moderate backspin torque demanding active sensor repositioning.',
       environmentId: 'turbine_pit_sector_04', // [PROVISIONAL DEFAULT]
       plannedHeatSourceCount: 5, // [PROVISIONAL DEFAULT]
+      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
       plannedTorqueIntensity: 0.70, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'restricted_dynamic_cone', // [PROVISIONAL DEFAULT]
-      mappingObjective: 'Respond to changing mechanical conditions and moderate backspin torque spikes by repositioning sensors.', // [ESTABLISHED]
+      mappingObjective: 'Operate under demanding mechanical conditions with dynamic activity and moderate backspin.', // [ESTABLISHED]
     },
     {
       id: 5, // [ESTABLISHED]
+      levelNumber: 5, // [ESTABLISHED]
       name: 'Maximum Torque Challenge', // [ESTABLISHED]
       difficulty: 'Hard', // [ESTABLISHED]
+      description: 'Final hydroelectric chamber with restricted visibility, rapid repositioning, and maximum torque spikes.',
       environmentId: 'turbine_pit_sector_05', // [PROVISIONAL DEFAULT]
       plannedHeatSourceCount: 6, // [PROVISIONAL DEFAULT]
+      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
       plannedTorqueIntensity: 1.0, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'tight_high_restriction_cone', // [PROVISIONAL DEFAULT]
-      mappingObjective: 'Complete full thermal mapping under restricted spotlight visibility and strong backspin torque spikes.', // [ESTABLISHED]
+      mappingObjective: 'Complete thermal mapping with multiple sources, restricted visibility, and strong backspin torque.', // [ESTABLISHED]
     },
   ],
 });

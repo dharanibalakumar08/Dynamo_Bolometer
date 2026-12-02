@@ -94,8 +94,27 @@ export class GameHUD {
     const s = this.systems;
     const data = this._displayData;
 
-    // 1. Mission
-    data.mission.status = typeof s.gameState?.getState === 'function' ? s.gameState.getState() : 'UNKNOWN';
+    // 1. Mission & Level
+    const lvlCfg = typeof s.levelManager?.getCurrentLevelConfig === 'function'
+      ? s.levelManager.getCurrentLevelConfig()
+      : null;
+    if (lvlCfg) {
+      data.mission.stageLabel = `LVL ${lvlCfg.levelNumber}: ${lvlCfg.name.toUpperCase()} (${lvlCfg.difficulty.toUpperCase()})`;
+      const obj = lvlCfg.mappingObjective || 'MAP HIDDEN HEAT SOURCES';
+      data.mission.objective = obj.length > 48 ? `${obj.slice(0, 45)}...` : obj.toUpperCase();
+    } else {
+      data.mission.stageLabel = 'CHAMBER TEST';
+      data.mission.objective = 'MAP HIDDEN HEAT SOURCES';
+    }
+
+    const baseStatus = typeof s.gameState?.getState === 'function' ? s.gameState.getState() : 'UNKNOWN';
+    if (s.levelManager?.isCampaignCompleted?.()) {
+      data.mission.status = 'CAMPAIGN COMPLETE';
+    } else if (lvlCfg && s.levelManager?.isLevelCompleted?.(lvlCfg.id)) {
+      data.mission.status = `${baseStatus} // LEVEL COMPLETE`;
+    } else {
+      data.mission.status = baseStatus;
+    }
 
     // 2. Flywheel
     const fwState = typeof s.flywheel?.getPhysicsState === 'function' ? s.flywheel.getPhysicsState() : null;

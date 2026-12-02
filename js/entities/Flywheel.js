@@ -77,13 +77,15 @@ export class Flywheel {
     this.maxAngularVelocity = Math.max(this.minAngularVelocity, maxRPM * RPM_TO_RAD);
 
     const clampedInitialRPM = Math.min(Math.max(initialRPM, minRPM), maxRPM);
-    this.angularVelocity = clampedInitialRPM * RPM_TO_RAD;
-    this.angularAcceleration = 0;
-    this.angle = normalizeAngle(
+    this._initialAngularVelocity = clampedInitialRPM * RPM_TO_RAD;
+    this._initialAngle = normalizeAngle(
       typeof options.initialAngle === 'number' && Number.isFinite(options.initialAngle)
         ? options.initialAngle
         : FLYWHEEL_CONFIG.initialAngle
     );
+    this.angularVelocity = this._initialAngularVelocity;
+    this.angularAcceleration = 0;
+    this.angle = this._initialAngle;
 
     this.driveAcceleration = positiveOrFallback(options.angularAcceleration, FLYWHEEL_CONFIG.angularAcceleration);
     this.rotationalInertia = positiveOrFallback(options.rotationalInertia, FLYWHEEL_CONFIG.rotationalInertia);
@@ -133,6 +135,15 @@ export class Flywheel {
     this.angularAcceleration = netAccel;
     this.angularVelocity = nextVelocity;
     this.angle = normalizeAngle(this.angle + this.angularVelocity * dt);
+  }
+
+  /**
+   * Resets flywheel angle, angular velocity, and acceleration to initial defaults.
+   */
+  reset() {
+    this.angularVelocity = this._initialAngularVelocity;
+    this.angularAcceleration = 0;
+    this.angle = this._initialAngle;
   }
 
   /**

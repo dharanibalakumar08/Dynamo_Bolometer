@@ -55,7 +55,8 @@ export class Bolometer {
     this.maxX = Math.max(minRail, maxRail);
 
     const rawX = finiteOrFallback(options.x, BOLOMETER_CONFIG.position.x);
-    this.x = Math.min(Math.max(rawX, this.minX), this.maxX);
+    this._initialX = Math.min(Math.max(rawX, this.minX), this.maxX);
+    this.x = this._initialX;
     this.y = options.y ?? BOLOMETER_CONFIG.position.y;
     this.floorY = options.floorY ?? BOLOMETER_CONFIG.floorY;
     this.scale = options.scale ?? BOLOMETER_CONFIG.scale;
@@ -72,7 +73,8 @@ export class Bolometer {
     this.maxOrientation = Math.max(minLimit, maxLimit);
 
     const rawOrientation = finiteOrFallback(options.orientation, BOLOMETER_CONFIG.initialOrientationRad);
-    this.orientation = Math.min(Math.max(rawOrientation, this.minOrientation), this.maxOrientation);
+    this._initialOrientation = Math.min(Math.max(rawOrientation, this.minOrientation), this.maxOrientation);
+    this.orientation = this._initialOrientation;
     this.rotationSpeed = positiveOrFallback(options.rotationSpeed, BOLOMETER_CONFIG.rotationSpeedRadPerSec);
     this.maxDeltaTime = positiveOrFallback(options.maxDeltaTime, BOLOMETER_CONFIG.maxDeltaTime);
     this.angularVelocity = 0;
@@ -224,6 +226,19 @@ export class Bolometer {
       if (this.repositionVelocity > 0) this.repositionVelocity = 0;
     }
     this.x = nextX;
+  }
+
+  /**
+   * Resets bolometer carriage position, orientation, velocities, and drive state.
+   */
+  reset() {
+    this.x = this._initialX;
+    this.orientation = this._initialOrientation;
+    this.angularVelocity = 0;
+    this.repositionVelocity = 0;
+    this._repositionInput = 0;
+    this.coilOutput = 0;
+    this.operatingState = 'UNPOWERED';
   }
 
   /**

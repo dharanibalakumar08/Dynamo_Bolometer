@@ -22,11 +22,12 @@ import { ThermalDetectionSystem } from './systems/ThermalDetectionSystem.js';
 import { ThermalScanningSystem } from './systems/ThermalScanningSystem.js';
 import { ThermalMappingSystem } from './systems/ThermalMappingSystem.js';
 import { GameHUD } from './systems/GameHUD.js';
+import { LevelManager } from './systems/LevelManager.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 22,
-  version: '0.22.0',
+  phase: 23,
+  version: '0.23.0',
 });
 
 export const gameState = new GameState({
@@ -48,6 +49,7 @@ let thermalDetectionSystem = null;
 let thermalScanningSystem = null;
 let thermalMappingSystem = null;
 let gameHUD = null;
+let levelManager = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -167,6 +169,14 @@ export function getThermalMappingSystem() {
  */
 export function getGameHUD() {
   return gameHUD;
+}
+
+/**
+ * Returns the active LevelManager instance, if initialized.
+ * @returns {LevelManager|null}
+ */
+export function getLevelManager() {
+  return levelManager;
 }
 
 /**
@@ -298,7 +308,7 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning, activeMapping, activeHUD) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning, activeMapping, activeLevelManager, activeHUD) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (isThermalMapTogglePressed(activeInput)) {
@@ -317,6 +327,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeDetection.update(timing.deltaTime);
       activeScanning.update(timing.deltaTime, isThermalScanInputActive(activeInput));
       activeMapping.update(timing.deltaTime);
+      activeLevelManager.update();
       activeSpotlight.update(timing.deltaTime);
     }
     activeHUD.update(timing.deltaTime);
@@ -431,8 +442,21 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
+    levelManager = new LevelManager({
+      thermalSourceManager,
+      thermalDetectionSystem,
+      thermalScanningSystem,
+      thermalMappingSystem,
+      flywheel,
+      bolometer,
+      bolometerDriveSystem,
+      spotlightSystem,
+    });
+    levelManager.initialize();
+
     gameHUD = new GameHUD({
       gameState,
+      levelManager,
       flywheel,
       bolometer,
       driveSystem: bolometerDriveSystem,
@@ -441,7 +465,7 @@ async function initializeApplication() {
       scanningSystem: thermalScanningSystem,
       mappingSystem: thermalMappingSystem,
     }, HUD_CONFIG);
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem, thermalMappingSystem, gameHUD);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem, thermalMappingSystem, levelManager, gameHUD);
     gameState.initialize();
     await delay(160);
 
