@@ -12,6 +12,9 @@ const DEFAULT_SAVE = Object.freeze({
   bestRecords: {},
   achievements: [],
   campaignCompleted: false,
+  tutorialStarted: false,
+  tutorialCompleted: false,
+  tutorialCompletedAt: null,
 });
 
 const DEFAULT_SETTINGS = Object.freeze({
@@ -46,6 +49,9 @@ export class SaveSystem {
         bestRecords: parsed.bestRecords && typeof parsed.bestRecords === 'object' ? { ...parsed.bestRecords } : {},
         achievements: Array.isArray(parsed.achievements) ? Array.from(new Set(parsed.achievements)) : [],
         campaignCompleted: Boolean(parsed.campaignCompleted),
+        tutorialStarted: Boolean(parsed.tutorialStarted),
+        tutorialCompleted: Boolean(parsed.tutorialCompleted),
+        tutorialCompletedAt: typeof parsed.tutorialCompletedAt === 'string' ? parsed.tutorialCompletedAt : null,
       };
     } catch {
       return this._cloneDefaultSave();
@@ -101,6 +107,9 @@ export class SaveSystem {
       bestRecords: {},
       achievements: [],
       campaignCompleted: false,
+      tutorialStarted: false,
+      tutorialCompleted: false,
+      tutorialCompletedAt: null,
     };
   }
 }

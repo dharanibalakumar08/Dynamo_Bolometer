@@ -4,7 +4,7 @@
  * mapping-based completion evaluation, and campaign progression.
  */
 
-import { LEVEL_CONFIG, THERMAL_CONFIG } from '../config/GameConfig.js';
+import { LEVEL_CONFIG, THERMAL_CONFIG, TRAINING_LEVEL_CONFIG } from '../config/GameConfig.js';
 
 const LOG_PREFIX = '[DYNAMO BOLOMETER]';
 
@@ -79,6 +79,9 @@ export class LevelManager {
    * @returns {object} Started level configuration.
    */
   startLevel(levelId) {
+    if (levelId === 0) {
+      return this.startTrainingLevel();
+    }
     const config = this._findLevelConfig(levelId);
     if (!config) {
       throw new Error(`${LOG_PREFIX} LevelManager: Invalid level ID "${String(levelId)}".`);
@@ -91,6 +94,23 @@ export class LevelManager {
     this._currentLevelCompleted = false;
     this._resetLevelGameplayState(config);
     return { ...config };
+  }
+
+  /**
+   * Starts standalone Level 0 – Interactive Guided Training Simulation.
+   * Does not modify campaign unlock or completion records.
+   * @returns {object}
+   */
+  startTrainingLevel() {
+    this._currentLevelId = 0;
+    this._currentLevelCompleted = false;
+    this._resetLevelGameplayState(TRAINING_LEVEL_CONFIG);
+    return { ...TRAINING_LEVEL_CONFIG };
+  }
+
+  /** @returns {boolean} */
+  isTrainingLevel() {
+    return this._currentLevelId === 0;
   }
 
   /**
@@ -143,6 +163,9 @@ export class LevelManager {
   }
 
   _findLevelConfig(levelId) {
+    if (levelId === 0) {
+      return TRAINING_LEVEL_CONFIG;
+    }
     return this.levels.find((lvl) => lvl.id === levelId) ?? null;
   }
 
@@ -248,6 +271,18 @@ export class LevelManager {
     }
 
     this._currentLevelCompleted = true;
+
+    if (this._currentLevelId === 0) {
+      return {
+        completed: true,
+        duplicate: false,
+        levelId: 0,
+        isTraining: true,
+        unlockedNextId: null,
+        campaignCompleted: this._campaignCompleted,
+      };
+    }
+
     this._completedLevels.add(this._currentLevelId);
 
     let unlockedNextId = null;

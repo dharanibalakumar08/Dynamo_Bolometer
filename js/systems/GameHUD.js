@@ -99,7 +99,9 @@ export class GameHUD {
       ? s.levelManager.getCurrentLevelConfig()
       : null;
     if (lvlCfg) {
-      data.mission.stageLabel = `LVL ${lvlCfg.levelNumber}: ${lvlCfg.name.toUpperCase()} (${lvlCfg.difficulty.toUpperCase()})`;
+      data.mission.stageLabel = lvlCfg.isTraining
+        ? `LVL 0: ${lvlCfg.name.toUpperCase()}`
+        : `LVL ${lvlCfg.levelNumber}: ${lvlCfg.name.toUpperCase()} (${lvlCfg.difficulty.toUpperCase()})`;
       const obj = lvlCfg.mappingObjective || 'MAP HIDDEN HEAT SOURCES';
       data.mission.objective = obj.length > 48 ? `${obj.slice(0, 45)}...` : obj.toUpperCase();
     } else {
@@ -108,7 +110,9 @@ export class GameHUD {
     }
 
     const baseStatus = typeof s.gameState?.getState === 'function' ? s.gameState.getState() : 'UNKNOWN';
-    if (s.levelManager?.isCampaignCompleted?.()) {
+    if (lvlCfg?.isTraining) {
+      data.mission.status = `${baseStatus} // TRAINING`;
+    } else if (s.levelManager?.isCampaignCompleted?.()) {
       data.mission.status = 'CAMPAIGN COMPLETE';
     } else if (lvlCfg && s.levelManager?.isLevelCompleted?.(lvlCfg.id)) {
       data.mission.status = `${baseStatus} // LEVEL COMPLETE`;
@@ -157,6 +161,22 @@ export class GameHUD {
     data.detection.detectedCount = detectedList.length;
     data.detection.strongestSourceId = detectedList[0]?.sourceId ?? 'NONE';
     data.detection.strongestSignal = Math.min(1, Math.max(0, safeFinite(detectedList[0]?.signal, 0)));
+    if (detectedList.length > 0 && signal >= 0.45) {
+      data.detection.signalTier = 'LOCKED';
+    } else if (signal >= 0.45) {
+      data.detection.signalTier = 'STRONG';
+    } else if (detectedList.length > 0 || signal >= 0.12) {
+      data.detection.signalTier = 'DETECTABLE';
+    } else if (signal > 0.01) {
+      data.detection.signalTier = 'WEAK';
+    } else {
+      data.detection.signalTier = 'NO SIGNAL';
+    }
+
+    const hazardSummary = typeof s.hazardSystem?.getWarningSummary === 'function'
+      ? s.hazardSystem.getWarningSummary()
+      : { activeCount: 0, telegraphCount: 0, label: 'CLEAR' };
+    data.detection.hazardLabel = hazardSummary.label;
 
     // 6. Scanning & Mapping
     const activeScan = typeof s.scanningSystem?.getActiveScanSource === 'function'
@@ -290,7 +310,7 @@ export class GameHUD {
     ctx.fillStyle = c.textMuted;
     ctx.font = HUD_CONFIG.fonts.label;
     ctx.fillText(
-      `SPOTLIGHT: ${d.spotlight.enabled ? 'ON' : 'OFF'} (${d.spotlight.directionDeg}, ${d.spotlight.maxRange}px)   |   DETECTED: ${d.detection.detectedCount}   |   PEAK: ${d.detection.strongestSourceId}`,
+      `SPOTLIGHT: ${d.spotlight.enabled ? 'ON' : 'OFF'} (${d.spotlight.directionDeg})  |  DET: ${d.detection.detectedCount} (${d.detection.strongestSourceId})  |  HAZ: ${d.detection.hazardLabel ?? 'CLEAR'}`,
       24,
       by + 10
     );
@@ -298,8 +318,8 @@ export class GameHUD {
     const sigPct = Math.round(d.detection.signal * 100);
     ctx.fillStyle = c.textPrimary;
     ctx.font = HUD_CONFIG.fonts.value;
-    ctx.fillText(`THERMAL SIGNAL: ${sigPct}%`, 24, by + 29);
-    this._drawProgressBar(ctx, 210, by + 31, 404, 12, d.detection.signal, c.amber);
+    ctx.fillText(`SIGNAL: ${sigPct}% (${d.detection.signalTier ?? 'NO SIGNAL'})`, 24, by + 29);
+    this._drawProgressBar(ctx, 250, by + 31, 364, 12, d.detection.signal, c.amber);
 
     // 6. Scanning & Thermal Mapping Panel
     this._drawPanel(ctx, 640, by, 626, bh, c.amber);

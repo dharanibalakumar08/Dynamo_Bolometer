@@ -7,6 +7,14 @@
 import { SPOTLIGHT_CONFIG } from '../config/GameConfig.js';
 
 const LEVEL_ENVIRONMENT_PROFILES = Object.freeze({
+  0: Object.freeze({
+    layoutId: 'sector_00_training',
+    sectorLabel: 'SECTOR 00 // TRAINING BAY',
+    unitLabel: 'TRAINING SIMULATION // LEVEL 0',
+    ambientIntensity: 1.2,
+    coneAngleRad: Math.PI / 3.6,
+    ambientDarkness: 0.62,
+  }),
   1: Object.freeze({
     layoutId: 'sector_01_calm',
     sectorLabel: 'SECTOR 01 // GUIDED STARTER PIT',

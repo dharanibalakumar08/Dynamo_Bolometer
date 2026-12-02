@@ -148,7 +148,7 @@ export class Environment {
     // Recessed central turbine bay sized by level complexity
     let bayX = 220;
     let bayW = 840;
-    if (this.layoutId === 'sector_01_calm') {
+    if (this.layoutId === 'sector_01_calm' || this.layoutId === 'sector_00_training') {
       bayX = 340;
       bayW = 600;
     } else if (this.layoutId === 'sector_03_multi_node') {
@@ -166,6 +166,18 @@ export class Environment {
     ctx.strokeStyle = PALETTE.steelDark;
     ctx.lineWidth = 2;
     ctx.strokeRect(bayX, 110, bayW, 538);
+
+    if (this.layoutId === 'sector_00_training') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bayX + 10, 120, bayW - 20, 518);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.font = 'bold 12px Consolas, "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('TRAINING BAY // GUIDED APPARATUS CALIBRATION', bayX + bayW / 2, 142);
+      ctx.restore();
+    }
 
     // Outer thick concrete retaining walls (left & right boundaries)
     ctx.fillStyle = PALETTE.concreteMid;
@@ -368,7 +380,7 @@ export class Environment {
     // Flanking auxiliary pump/governor housings (expanded in Levels 2-5)
     this._drawAuxEquipmentUnit(ctx, 136, 540, 108, 108);
     this._drawAuxEquipmentUnit(ctx, 1036, 540, 108, 108);
-    if (this.layoutId !== 'sector_01_calm') {
+    if (this.layoutId !== 'sector_01_calm' && this.layoutId !== 'sector_00_training') {
       this._drawAuxEquipmentUnit(ctx, 1030, 316, 86, 80);
     }
     if (this.layoutId === 'sector_03_multi_node' || this.layoutId === 'sector_04_dynamic_turbine' || this.layoutId === 'sector_05_maximum_torque') {
@@ -413,7 +425,7 @@ export class Environment {
    * @param {CanvasRenderingContext2D} ctx
    */
   _drawWalkwaysAndLadders(ctx) {
-    if (this.layoutId === 'sector_01_calm') {
+    if (this.layoutId === 'sector_01_calm' || this.layoutId === 'sector_00_training') {
       // Calm starter chamber: streamlined left inspection walkway and single access ladder
       this._drawPlatform(ctx, 44, 228, 256, 16, true);
       this._drawPlatform(ctx, 44, 396, 220, 16, true);

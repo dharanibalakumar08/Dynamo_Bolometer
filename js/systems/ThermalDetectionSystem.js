@@ -67,6 +67,11 @@ export class ThermalDetectionSystem {
     this._thermalSignal = 0;
     this._powerFactor = 0;
     this._operatingState = BOLOMETER_OPERATING_STATES.UNPOWERED;
+    this.hazardSystem = options.hazardSystem ?? null;
+  }
+
+  setHazardSystem(hazardSystem) {
+    this.hazardSystem = hazardSystem ?? null;
   }
 
   /**
@@ -134,8 +139,12 @@ export class ThermalDetectionSystem {
         ? 0
         : clamp(1 - angularDifference / effectiveHalfFov, 0, 1);
 
+      const hazardAtten = this.hazardSystem && typeof this.hazardSystem.getBeamInterference === 'function'
+        ? this.hazardSystem.getBeamInterference(aperture, source)
+        : 0;
+
       const rawSignal = clamp(
-        source.heatIntensity * distanceFactor * angularFactor * this._powerFactor,
+        source.heatIntensity * distanceFactor * angularFactor * this._powerFactor * (1 - hazardAtten),
         0,
         1
       );

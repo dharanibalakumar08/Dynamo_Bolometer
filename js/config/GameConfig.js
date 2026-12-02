@@ -313,6 +313,9 @@ export const HAZARD_CONFIG = deepFreeze({
   arcCycleSec: 8.5, // [PROVISIONAL DEFAULT]
   arcActiveSec: 2.0, // [PROVISIONAL DEFAULT]
   levelHazards: {
+    0: [
+      { id: 'h0_steam_1', type: 'STEAM_VENT', x: 1020, y: 420, radius: 46, phaseOffset: 0.4 },
+    ],
     1: [],
     2: [
       { id: 'h2_steam_1', type: 'STEAM_VENT', x: 520, y: 500, radius: 56, phaseOffset: 0.5 },
@@ -538,6 +541,51 @@ export const PHYSICS_CONFIG = deepFreeze({
 });
 
 /**
+ * J0. Standalone Level 0 – Interactive Guided Training Simulation (Phase 36)
+ * Isolated from LEVEL_CONFIG (Levels 1-5) so campaign source counts and progression remain untouched.
+ */
+export const TRAINING_LEVEL_CONFIG = deepFreeze({
+  id: 0,
+  levelNumber: 0,
+  isTraining: true,
+  name: 'Training Simulation',
+  subtitle: 'Learn to Operate the Flywheel-Coil Bolometer',
+  difficulty: 'Training',
+  description:
+    'Interactive guided training bay teaching flywheel power generation, bolometer aiming, thermal detection, scanning, mapping, and torque stabilization.',
+  environmentId: 'turbine_pit_sector_00_training',
+  environmentLayout: 'sector_00_training',
+  plannedHeatSourceCount: 2,
+  requiredMappingPercent: 100,
+  plannedTorqueIntensity: 0.2,
+  spotlightRestrictions: 'training_wide_clear_cone',
+  mappingObjective:
+    'Complete the guided training sequence and map both training thermal sources.',
+  sources: [
+    {
+      id: 't0_bearing_01',
+      type: 'OVERHEATED_BEARING',
+      x: 640,
+      y: 452,
+      heatIntensity: 0.92,
+      detectionRadius: 52,
+      temperatureC: 106,
+      active: true,
+    },
+    {
+      id: 't0_pipe_joint_01',
+      type: 'HEATED_PIPE_JOINT',
+      x: 404,
+      y: 162,
+      heatIntensity: 0.88,
+      detectionRadius: 48,
+      temperatureC: 94,
+      active: true,
+    },
+  ],
+});
+
+/**
  * L. Static Environment Collision Configuration
  * Bounds match Environment.js architectural structures; layer/mask rules are provisional defaults.
  */
@@ -619,6 +667,7 @@ export const CONFIG = deepFreeze({
   THERMAL: THERMAL_CONFIG,
   TORQUE: TORQUE_CONFIG,
   LEVEL: LEVEL_CONFIG,
+  TRAINING: TRAINING_LEVEL_CONFIG,
   PHYSICS: PHYSICS_CONFIG,
   COLLISION: COLLISION_CONFIG,
   HUD: HUD_CONFIG,

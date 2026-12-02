@@ -72,6 +72,11 @@ export class ThermalScanningSystem {
     this._activeScanSourceId = null;
     this._isScanning = false;
     this._pendingCaptureEvents = [];
+    this.hazardSystem = options.hazardSystem ?? null;
+  }
+
+  setHazardSystem(hazardSystem) {
+    this.hazardSystem = hazardSystem ?? null;
   }
 
   /**
@@ -156,7 +161,12 @@ export class ThermalScanningSystem {
 
       const baseRate = 100 / this.scanDurationSec;
       const signalMultiplier = 0.6 + 0.4 * clamp(targetRecord.signal, 0, 1);
-      const rate = baseRate * signalMultiplier * driveFactor;
+      const srcObj = this.thermalSourceManager?.getSourceById?.(scannedId);
+      const hazardInterference = (srcObj && this.hazardSystem?.getInterferenceAt)
+        ? this.hazardSystem.getInterferenceAt(srcObj.x, srcObj.y)
+        : 0;
+      const hazardScale = 1 - Math.min(0.4, hazardInterference);
+      const rate = baseRate * signalMultiplier * driveFactor * hazardScale;
 
       const prevProgress = this._scanProgress.get(scannedId) ?? 0;
       const nextProgress = clamp(prevProgress + rate * dt, 0, 100);

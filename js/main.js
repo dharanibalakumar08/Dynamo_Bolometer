@@ -44,6 +44,7 @@ import { AudioSystem } from './systems/AudioSystem.js';
 import { SaveSystem } from './systems/SaveSystem.js';
 import { ProgressionSystem } from './systems/ProgressionSystem.js';
 import { UIManager, UI_SCREENS } from './systems/UIManager.js';
+import { TutorialManager } from './systems/TutorialManager.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
@@ -80,6 +81,7 @@ let audioSystem = null;
 let saveSystem = null;
 let progressionSystem = null;
 let uiManager = null;
+let tutorialManager = null;
 
 export function getGameState() { return gameState; }
 export function getRenderer() { return renderer; }
@@ -173,6 +175,7 @@ function isPauseTogglePressed(activeInput) {
 }
 
 function startOrRestartLevel(levelId) {
+  tutorialManager?.stop?.();
   levelManager.startLevel(levelId);
   torqueSystem.reset();
   hazardSystem.loadForLevel(levelId);
@@ -180,6 +183,14 @@ function startOrRestartLevel(levelId) {
   progressionSystem.resetLevelMetrics();
   thermalMappingSystem.setOpen(false);
   uiManager.showScreen(UI_SCREENS.NONE);
+
+  if (levelId === 0) {
+    const currentSave = saveSystem.loadProgress();
+    if (!currentSave.tutorialStarted) {
+      saveSystem.saveProgress({ ...currentSave, tutorialStarted: true });
+    }
+    tutorialManager?.start?.();
+  }
 
   if (gameState.isReady()) {
     gameState.start();
@@ -236,12 +247,19 @@ function bindSystems() {
       bolometerDriveSystem.update(timing.deltaTime);
       thermalSourceManager.update(timing.deltaTime);
       hazardSystem.update(timing.deltaTime);
+      const elecImpact = hazardSystem.getActiveElectricalImpact(bolometer.getPosition(), technician.getPosition());
+      if (elecImpact.active) {
+        torqueSystem.applyExternalImpulse(elecImpact.torqueJoltRate * timing.deltaTime);
+      }
       thermalDetectionSystem.update(timing.deltaTime);
       thermalScanningSystem.update(timing.deltaTime, isThermalScanInputActive(inputManager));
       thermalMappingSystem.update(timing.deltaTime);
       effectsSystem.update(timing.deltaTime);
       spotlightSystem.update(timing.deltaTime);
       progressionSystem.update(timing.deltaTime, torqueSystem.getState());
+      if (levelManager.isTrainingLevel()) {
+        tutorialManager?.update?.(timing.deltaTime);
+      }
 
       const newMappedCount = thermalMappingSystem.getCapturedCount();
       if (newMappedCount > prevMappedCount) {
@@ -264,7 +282,7 @@ function bindSystems() {
         gameState.pause();
         audioSystem.playGameOver();
         uiManager.showScreen(UI_SCREENS.GAME_OVER);
-      } else {
+      } else if (!levelManager.isTrainingLevel()) {
         const completion = levelManager.update();
         if (completion && completion.completed && !completion.duplicate) {
           const evalData = progressionSystem.evaluateLevelComplete({
@@ -302,6 +320,9 @@ function bindSystems() {
     effectsSystem.render(ctx);
     thermalScanningSystem.render(ctx, bolometer);
     thermalMappingSystem.render(ctx);
+    if (levelManager.isTrainingLevel()) {
+      tutorialManager?.render?.(ctx);
+    }
     gameHUD.render(ctx);
     inputManager.update();
   });
@@ -418,10 +439,45 @@ async function initializeApplication() {
     torqueSystem = new TorqueSystem(flywheel, bolometer, levelManager);
     hazardSystem = new HazardSystem();
     hazardSystem.loadForLevel(1);
+    thermalDetectionSystem.setHazardSystem(hazardSystem);
+    thermalScanningSystem.setHazardSystem(hazardSystem);
     effectsSystem = new EffectsSystem();
 
     const savedSettings = saveSystem.loadSettings();
     audioSystem = new AudioSystem(savedSettings);
+
+    tutorialManager = new TutorialManager({
+      technician,
+      flywheel,
+      bolometer,
+      bolometerDriveSystem,
+      thermalSourceManager,
+      thermalDetectionSystem,
+      thermalScanningSystem,
+      thermalMappingSystem,
+      torqueSystem,
+      hazardSystem,
+    }, {
+      onComplete: (stats) => {
+        const currentSave = saveSystem.loadProgress();
+        saveSystem.saveProgress({
+          ...currentSave,
+          tutorialStarted: true,
+          tutorialCompleted: stats.practicalCompleted ? true : currentSave.tutorialCompleted,
+          tutorialCompletedAt: stats.practicalCompleted ? new Date().toISOString() : currentSave.tutorialCompletedAt,
+        });
+        gameState.pause();
+        audioSystem.playLevelComplete();
+        uiManager.showScreen(UI_SCREENS.TRAINING_COMPLETE, stats);
+      },
+      onPauseToggle: () => togglePauseMenu(),
+      onRestart: () => startOrRestartLevel(0),
+      onExitToMenu: () => {
+        tutorialManager?.stop?.();
+        if (gameState.isRunning()) gameState.pause();
+        uiManager.showScreen(UI_SCREENS.TITLE);
+      },
+    });
 
     gameHUD = new GameHUD({
       gameState,
@@ -434,6 +490,7 @@ async function initializeApplication() {
       scanningSystem: thermalScanningSystem,
       mappingSystem: thermalMappingSystem,
       torqueSystem,
+      hazardSystem,
     }, HUD_CONFIG);
 
     uiManager = new UIManager({
@@ -450,6 +507,7 @@ async function initializeApplication() {
         startOrRestartLevel(nextId);
       },
       onReturnToMenu: () => {
+        tutorialManager?.stop?.();
         if (gameState.isRunning()) gameState.pause();
         uiManager.showScreen(UI_SCREENS.TITLE);
       },
@@ -484,6 +542,22 @@ async function initializeApplication() {
     registerServiceWorker();
     renderer.start();
     uiManager.showIntro();
+
+    window.__DYNAMO_APP__ = {
+      gameState,
+      levelManager,
+      tutorialManager,
+      uiManager,
+      saveSystem,
+      thermalMappingSystem,
+      thermalScanningSystem,
+      thermalDetectionSystem,
+      torqueSystem,
+      flywheel,
+      bolometer,
+      technician,
+      bolometerDriveSystem,
+    };
 
     console.info(`[${APP_INFO.name}] Release build v${APP_INFO.version} initialized.`);
   } catch (error) {

@@ -12,6 +12,8 @@ export const UI_SCREENS = Object.freeze({
   TITLE: 'TITLE',
   LEVEL_SELECT: 'LEVEL_SELECT',
   HOW_TO_PLAY: 'HOW_TO_PLAY',
+  OFFER_TUTORIAL: 'OFFER_TUTORIAL',
+  TRAINING_COMPLETE: 'TRAINING_COMPLETE',
   ACHIEVEMENTS: 'ACHIEVEMENTS',
   SETTINGS: 'SETTINGS',
   CREDITS: 'CREDITS',
@@ -150,6 +152,7 @@ export class UIManager {
             <p class="menu-subtitle">THE TURBINE HEAT DETECTION SIMULATION</p>
             <div class="menu-grid-actions">
               <button class="btn-industrial btn-primary" data-action="new-game">NEW GAME</button>
+              <button class="btn-industrial" data-action="start-level-0">TRAINING (LEVEL 0)</button>
               <button class="btn-industrial" data-action="continue" ${hasContinue ? '' : 'disabled'}>CONTINUE (LVL ${maxUnlocked})</button>
               <button class="btn-industrial" data-action="level-select">LEVEL SELECTION</button>
               <button class="btn-industrial" data-action="how-to-play">HOW TO PLAY / TUTORIAL</button>
@@ -199,10 +202,47 @@ export class UIManager {
             <h2 class="menu-heading">HOW TO PLAY</h2>
             <div class="tutorial-list">
               ${steps.map(([title, body]) => `<div class="tutorial-item"><h3>${title}</h3><p>${body}</p></div>`).join('')}
+              <div class="tutorial-item"><h3>TOUCH &amp; MOBILE CONTROLS</h3><p>On touch devices, use the on-screen TECH ◀/▶, RAIL ◀/▶, AIM ↺/↻, RPM −/+, SCAN, STAB, and MAP buttons.</p></div>
             </div>
             <div class="menu-actions">
-              <button class="btn-industrial btn-primary" data-action="start-tutorial">PRACTICE IN LEVEL 1</button>
+              <button class="btn-industrial btn-primary" data-action="start-level-0">START LEVEL 0 – TRAINING SIMULATION</button>
               <button class="btn-industrial" data-action="back">BACK</button>
+            </div>
+          </div>`;
+      }
+
+      case UI_SCREENS.OFFER_TUTORIAL:
+        return `
+          <div class="menu-card">
+            <div class="menu-tag">OPERATOR CERTIFICATION RECOMMENDED</div>
+            <h2 class="menu-heading">START TRAINING SIMULATION?</h2>
+            <p class="menu-subtitle">New operators are encouraged to complete Level 0 (Interactive Guided Training Simulation) before entering Level 1.</p>
+            <div class="menu-actions">
+              <button class="btn-industrial btn-primary" data-action="start-level-0">START LEVEL 0 – TRAINING SIMULATION</button>
+              <button class="btn-industrial" data-action="confirm-new-game">SKIP TO LEVEL 1</button>
+              <button class="btn-industrial" data-action="main-menu">BACK</button>
+            </div>
+          </div>`;
+
+      case UI_SCREENS.TRAINING_COMPLETE: {
+        const stats = payload || {};
+        const elapsed = Number.isFinite(stats.elapsedSeconds) ? stats.elapsedSeconds.toFixed(1) : '0.0';
+        const statusLabel = stats.skippedSteps > 0 ? `COMPLETED (${stats.skippedSteps} STEP(S) SKIPPED)` : 'CERTIFIED (ALL STEPS COMPLETED)';
+        return `
+          <div class="menu-card wide-card">
+            <div class="menu-tag">LEVEL 0 · OPERATOR TRAINING</div>
+            <h2 class="menu-heading">TRAINING COMPLETED</h2>
+            <p class="menu-subtitle">You are ready to operate the Flywheel-Coil Bolometer in live hydroelectric turbine chambers.</p>
+            <div class="stat-summary">
+              <div><span>Training Status</span><strong>${statusLabel}</strong></div>
+              <div><span>Steps Completed</span><strong>${stats.completedSteps ?? 0} / ${stats.totalSteps ?? 17}</strong></div>
+              <div><span>Training Sources Mapped</span><strong>${stats.capturedCount ?? 0} / ${stats.totalSources ?? 2}</strong></div>
+              <div><span>Training Time</span><strong>${elapsed}s</strong></div>
+            </div>
+            <div class="menu-actions">
+              <button class="btn-industrial btn-primary" data-action="confirm-new-game">START LEVEL 1 – GUIDED STARTER STAGE</button>
+              <button class="btn-industrial" data-action="start-level-0">REPLAY TRAINING</button>
+              <button class="btn-industrial" data-action="main-menu">MAIN MENU</button>
             </div>
           </div>`;
       }
@@ -359,9 +399,21 @@ export class UIManager {
           case 'skip-intro':
             this.showScreen(UI_SCREENS.TITLE);
             break;
-          case 'new-game':
-          case 'start-tutorial':
+          case 'new-game': {
+            const saved = this.deps.progressionSystem?.getSavedProgress?.();
+            if (!saved?.tutorialCompleted) {
+              this.showScreen(UI_SCREENS.OFFER_TUTORIAL);
+            } else {
+              this.deps.onStartLevel?.(1);
+            }
+            break;
+          }
+          case 'confirm-new-game':
             this.deps.onStartLevel?.(1);
+            break;
+          case 'start-level-0':
+          case 'start-tutorial':
+            this.deps.onStartLevel?.(0);
             break;
           case 'continue': {
             const saved = this.deps.progressionSystem?.getSavedProgress?.();

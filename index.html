@@ -27,6 +27,28 @@
     <section class="viewport-frame" aria-label="Simulation Viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
+      <aside id="tutorial-panel" class="tutorial-panel" aria-hidden="true" aria-label="Interactive Training Instructor">
+        <div class="tutorial-header">
+          <span id="tutorial-step-counter" class="tutorial-step-counter">TRAINING 01 / 17</span>
+          <div class="tutorial-actions">
+            <button id="tutorial-skip-btn" class="tutorial-btn" type="button">Skip</button>
+            <button id="tutorial-restart-btn" class="tutorial-btn" type="button">Restart</button>
+            <button id="tutorial-pause-btn" class="tutorial-btn" type="button">Pause</button>
+            <button id="tutorial-exit-btn" class="tutorial-btn tutorial-btn-danger" type="button">Menu</button>
+          </div>
+        </div>
+        <h2 id="tutorial-lesson-title" class="tutorial-lesson-title">Lesson</h2>
+        <p id="tutorial-prompt" class="tutorial-prompt"></p>
+        <div class="tutorial-meta-row">
+          <div id="tutorial-keys" class="tutorial-keys"></div>
+          <span id="tutorial-hint" class="tutorial-hint"></span>
+        </div>
+        <div class="tutorial-progress-track" aria-hidden="true">
+          <div id="tutorial-progress-fill" class="tutorial-progress-fill"></div>
+        </div>
+        <div id="tutorial-status" class="tutorial-status">PROGRESS: 0%</div>
+      </aside>
+
       <div id="ui-overlay" class="ui-overlay is-hidden" role="dialog" aria-modal="true"></div>
 
       <div id="touch-controls" class="touch-controls is-hidden" aria-label="Touch Controls">

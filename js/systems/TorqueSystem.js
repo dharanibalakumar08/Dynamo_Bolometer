@@ -87,12 +87,15 @@ export class TorqueSystem {
     this._isStabilizing = Boolean(isStabilizeHeld);
     this._phase += dt * (8 + rpmRatio * 14);
 
-    // 1. Torque generation proportional to flywheel RPM^1.2 and level torque intensity
-    const generation = this.baseGenerationRate * Math.pow(rpmRatio, 1.15) * levelIntensity;
+    // 1. Torque generation proportional to flywheel RPM^1.15, throttle accel/decel load, and level torque intensity
+    const absAccel = Math.abs(this.flywheel.getAngularAcceleration?.() ?? 0);
+    const accelLoad = clamp(absAccel / 60, 0, 1) * 4.5 * levelIntensity;
+    const generation = this.baseGenerationRate * Math.pow(rpmRatio, 1.15) * levelIntensity + accelLoad;
 
-    // 2. Passive recovery increases when flywheel RPM is lowered; active stabilization bleeds torque
+    // 2. Passive recovery increases when flywheel RPM is lowered; active stabilization bleeds torque (scaled by level load)
     const passiveRecovery = this.recoveryRate * (1 - rpmRatio * 0.75);
-    const activeRecovery = this._isStabilizing ? this.stabilizeRate : 0;
+    const stabilizeEfficiency = 1 - levelIntensity * 0.25;
+    const activeRecovery = (this._isStabilizing && !this._overloaded) ? this.stabilizeRate * stabilizeEfficiency : 0;
 
     let netRate = generation - passiveRecovery - activeRecovery;
 
@@ -161,7 +164,30 @@ export class TorqueSystem {
     return this._overloaded;
   }
 
+  /**
+   * Injects a controlled torque spike for Level 0 guided training demonstrations.
+   * @param {number} [targetTorque=68]
+   */
+  triggerTrainingSpike(targetTorque = 68) {
+    this._torque = clamp(Math.max(this._torque, targetTorque), this.minTorque, this.maxTorque - 5);
+    this._activeSpikeTimer = 1.25;
+    this._spikeCount += 1;
+    this._wasInSpike = true;
+  }
+
+  /**
+   * Applies an external torque impulse (e.g. from an active electrical arc hazard).
+   * @param {number} amount
+   */
+  applyExternalImpulse(amount) {
+    if (!this.enabled || !Number.isFinite(amount) || amount <= 0) return;
+    this._torque = clamp(this._torque + amount, this.minTorque, this.maxTorque);
+  }
+
   getState() {
+    const recoveryProgress = this._torque <= this.warningThreshold
+      ? 1
+      : clamp((this.maxTorque - this._torque) / (this.maxTorque - this.warningThreshold), 0, 1);
     return {
       enabled: this.enabled,
       torque: this._torque,
@@ -169,6 +195,7 @@ export class TorqueSystem {
       warningLevel: this.getWarningLevel(),
       isSpiking: this._activeSpikeTimer > 0 || this._torque >= this.spikeThreshold,
       isStabilizing: this._isStabilizing,
+      recoveryProgress,
       disturbanceRad: this._disturbanceRad,
       overloadProgress: clamp(this._overloadTimer / this.overloadDurationSec, 0, 1),
       overloaded: this._overloaded,

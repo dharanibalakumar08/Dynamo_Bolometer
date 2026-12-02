@@ -93,6 +93,71 @@ export class HazardSystem {
   }
 
   /**
+   * Samples along the segment from aperture to target source to compute active steam/arc attenuation [0, 0.35].
+   * @param {{ x: number, y: number }} aperture
+   * @param {{ x: number, y: number }} targetPos
+   * @returns {number}
+   */
+  getBeamInterference(aperture, targetPos) {
+    if (!aperture || !targetPos || this._hazards.length === 0) {
+      return 0;
+    }
+    let maxInterference = 0;
+    const steps = 6;
+    for (let s = 1; s <= steps; s += 1) {
+      const t = s / steps;
+      const px = aperture.x + (targetPos.x - aperture.x) * t;
+      const py = aperture.y + (targetPos.y - aperture.y) * t;
+      maxInterference = Math.max(maxInterference, this.getInterferenceAt(px, py));
+    }
+    return Math.min(0.35, maxInterference);
+  }
+
+  /**
+   * Evaluates whether an active electrical arc is interfering with the bolometer or technician.
+   * @param {{ x: number, y: number }} [bolometerPos]
+   * @param {{ x: number, y: number }} [technicianPos]
+   * @returns {{ active: boolean, torqueJoltRate: number, scanScale: number }}
+   */
+  getActiveElectricalImpact(bolometerPos, technicianPos) {
+    for (let i = 0; i < this._hazards.length; i += 1) {
+      const h = this._hazards[i];
+      if (h.type !== 'ELECTRICAL_ARC' || h.state !== 'ACTIVE') {
+        continue;
+      }
+      const range = h.radius * 1.5;
+      const nearBolo = bolometerPos && Math.hypot(bolometerPos.x - h.x, bolometerPos.y - h.y) <= range;
+      const nearTech = technicianPos && Math.hypot(technicianPos.x - h.x, technicianPos.y - h.y) <= range;
+      if (nearBolo || nearTech) {
+        return { active: true, torqueJoltRate: 14, scanScale: 0.7 };
+      }
+    }
+    return { active: false, torqueJoltRate: 0, scanScale: 1 };
+  }
+
+  /**
+   * Returns a compact hazard warning summary for HUD display.
+   */
+  getWarningSummary() {
+    let activeCount = 0;
+    let telegraphCount = 0;
+    let label = 'CLEAR';
+    for (let i = 0; i < this._hazards.length; i += 1) {
+      const h = this._hazards[i];
+      if (h.state === 'ACTIVE') {
+        activeCount += 1;
+        label = h.type === 'ELECTRICAL_ARC' ? 'ARC ACTIVE' : 'STEAM ACTIVE';
+      } else if (h.state === 'TELEGRAPH') {
+        telegraphCount += 1;
+        if (activeCount === 0) {
+          label = h.type === 'ELECTRICAL_ARC' ? 'ARC WARN' : 'STEAM WARN';
+        }
+      }
+    }
+    return { activeCount, telegraphCount, label };
+  }
+
+  /**
    * Renders telegraphed and active industrial hazard indicators in the chamber.
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -145,6 +210,16 @@ export class HazardSystem {
           ctx.stroke();
         }
       }
+
+      ctx.font = 'bold 10px Consolas, "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = h.state === 'ACTIVE'
+        ? (h.type === 'ELECTRICAL_ARC' ? '#38bdf8' : '#e2e8f0')
+        : '#f59e0b';
+      const tag = h.type === 'ELECTRICAL_ARC'
+        ? (h.state === 'ACTIVE' ? 'ARC ACTIVE' : 'ARC WARN')
+        : (h.state === 'ACTIVE' ? 'STEAM ACTIVE' : 'STEAM WARN');
+      ctx.fillText(tag, h.x, h.y - h.radius - 6);
     }
     ctx.restore();
   }
