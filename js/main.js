@@ -16,11 +16,12 @@ import { Bolometer } from './entities/Bolometer.js';
 import { PhysicsSystem } from './systems/PhysicsSystem.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 import { SpotlightSystem } from './systems/SpotlightSystem.js';
+import { BolometerDriveSystem } from './systems/BolometerDriveSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 16,
-  version: '0.16.0',
+  phase: 17,
+  version: '0.17.0',
 });
 
 export const gameState = new GameState({
@@ -36,6 +37,7 @@ let bolometer = null;
 let physicsSystem = null;
 let collisionSystem = null;
 let spotlightSystem = null;
+let bolometerDriveSystem = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -107,6 +109,14 @@ export function getCollisionSystem() {
  */
 export function getSpotlightSystem() {
   return spotlightSystem;
+}
+
+/**
+ * Returns the active BolometerDriveSystem instance, if initialized.
+ * @returns {BolometerDriveSystem|null}
+ */
+export function getBolometerDriveSystem() {
+  return bolometerDriveSystem;
 }
 
 /**
@@ -211,7 +221,7 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeSpotlight) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (stateManager.isRunning()) {
@@ -219,6 +229,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
       activeFlywheel.update(timing.deltaTime, getFlywheelThrottleInput(activeInput));
       activeBolometer.update(timing.deltaTime, getSensorAimInput(activeInput), getSensorRepositionInput(activeInput));
+      activeDrive.update(timing.deltaTime);
       activeSpotlight.update(timing.deltaTime);
     }
     activeEnvironment.render(ctx);
@@ -310,6 +321,7 @@ async function initializeApplication() {
       mask: COLLISION_CONFIG.technicianMask,
       solid: true,
     });
+    bolometerDriveSystem = new BolometerDriveSystem(flywheel, bolometer, BOLOMETER_CONFIG.drive);
     spotlightSystem = new SpotlightSystem(bolometer, {
       enabled: SPOTLIGHT_CONFIG.enabled,
       maxRange: SPOTLIGHT_CONFIG.maxRange,
@@ -320,7 +332,7 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, spotlightSystem);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem);
     gameState.initialize();
     await delay(160);
 

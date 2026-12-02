@@ -161,6 +161,12 @@ export const BOLOMETER_CONFIG = deepFreeze({
     deceleration: 1600, // [PROVISIONAL DEFAULT] Carriage deceleration in px/s^2
     maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Physics step clamp in seconds
   },
+  drive: {
+    minOperationalRPM: 600, // [PROVISIONAL DEFAULT] Minimum RPM for normal bolometer operation
+    fullOutputRPM: 2400, // [PROVISIONAL DEFAULT] Flywheel RPM producing 100% coil output
+    responseRate: 6.0, // [PROVISIONAL DEFAULT] Coil output smoothing rate (1/s)
+    maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Integration step clamp in seconds
+  },
 });
 
 /**

@@ -83,6 +83,9 @@ export class Bolometer {
     this.height = options.height ?? BOLOMETER_CONFIG.dimensions.height;
     this.visible = options.visible ?? true;
 
+    this.coilOutput = 0;
+    this.operatingState = 'UNPOWERED';
+
     this._resources = null;
   }
 
@@ -286,6 +289,33 @@ export class Bolometer {
   }
 
   /**
+   * Updates drive output and operating state supplied by BolometerDriveSystem.
+   * @param {{ coilOutput: number, operatingState: string }} driveState
+   */
+  setDriveState(driveState) {
+    if (!driveState || typeof driveState !== 'object') {
+      return;
+    }
+    if (typeof driveState.coilOutput === 'number' && Number.isFinite(driveState.coilOutput)) {
+      this.coilOutput = Math.min(BOLOMETER_CONFIG.coilOutputMax, Math.max(BOLOMETER_CONFIG.coilOutputMin, driveState.coilOutput));
+    }
+    if (typeof driveState.operatingState === 'string') {
+      this.operatingState = driveState.operatingState;
+    }
+  }
+
+  /**
+   * Returns current bolometer drive output and operating state.
+   * @returns {{ coilOutput: number, operatingState: string }}
+   */
+  getDriveState() {
+    return {
+      coilOutput: this.coilOutput,
+      operatingState: this.operatingState,
+    };
+  }
+
+  /**
    * Lazily initializes reusable gradients to avoid per-frame allocations.
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -404,7 +434,19 @@ export class Bolometer {
     ctx.font = 'bold 7px Consolas, "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BOL-01', 0, 38);
+    ctx.fillText('BOL-01', 0, 36);
+
+    // Operating-state status LED on junction box
+    let ledColor = '#1e293b';
+    if (this.operatingState === 'OPERATING_NORMAL') {
+      ledColor = PALETTE.sensorCore;
+    } else if (this.operatingState === 'INSUFFICIENT_DRIVE') {
+      ledColor = PALETTE.amberAccent;
+    }
+    ctx.fillStyle = ledColor;
+    ctx.beginPath();
+    ctx.arc(8.5, 42, 2, 0, Math.PI * 2);
+    ctx.fill();
 
     // Bolted floor mounting plate
     ctx.fillStyle = PALETTE.steelLight;
@@ -495,7 +537,13 @@ export class Bolometer {
     ctx.fill();
     ctx.stroke();
 
-    // Recessed radiant sensor element visible at aperture
+    // Recessed radiant sensor element visible at aperture (intensity reflects drive state)
+    let elementAlpha = 0.15;
+    if (this.operatingState === 'OPERATING_NORMAL') {
+      elementAlpha = 1.0;
+    } else if (this.operatingState === 'INSUFFICIENT_DRIVE') {
+      elementAlpha = 0.45;
+    }
     ctx.save();
     ctx.translate(len, 0);
     ctx.fillStyle = PALETTE.cavityDark;
@@ -503,10 +551,12 @@ export class Bolometer {
     ctx.ellipse(0, 0, 4.5, apR - 1, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.globalAlpha = elementAlpha;
     ctx.fillStyle = this._resources.apertureGlow;
     ctx.beginPath();
     ctx.ellipse(0, 0, 3.2, apR - 3, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     ctx.strokeStyle = PALETTE.machinedRim;
     ctx.lineWidth = 1.2;
