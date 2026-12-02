@@ -1,0 +1,371 @@
+/**
+ * DYNAMO BOLOMETER - Radiant Bolometer Assembly Entity (Phase 13)
+ * Static 2D industrial radiant bolometer installation with machined sensor enclosure,
+ * optical collection barrel, radiant sensing aperture, mechanical pivot, cable conduit,
+ * and bolted instrumentation pedestal.
+ * Note: Sensor rotation, aiming, spotlight, and thermal detection are NOT implemented in Phase 13.
+ */
+
+import { BOLOMETER_CONFIG } from '../config/GameConfig.js';
+
+const PALETTE = Object.freeze({
+  outline: '#090d12',
+  shadow: 'rgba(2, 5, 9, 0.55)',
+  steelDark: '#161f2a',
+  steelMid: '#283748',
+  steelLight: '#435870',
+  steelHighlight: '#748aa3',
+  machinedRim: '#94a3b8',
+  cavityDark: '#060a0f',
+  sensorLens: '#0284c7',
+  sensorCore: '#38bdf8',
+  amberAccent: '#d97706',
+  amberMuted: '#92400e',
+  cable: '#111821',
+  bolt: '#cbd5e1',
+});
+
+export class Bolometer {
+  /**
+   * @param {{
+   *   x?: number,
+   *   y?: number,
+   *   floorY?: number,
+   *   scale?: number,
+   *   orientation?: number,
+   *   barrelLength?: number,
+   *   apertureRadius?: number,
+   *   width?: number,
+   *   height?: number,
+   *   visible?: boolean
+   * }} [options]
+   */
+  constructor(options = {}) {
+    this.x = options.x ?? BOLOMETER_CONFIG.position.x;
+    this.y = options.y ?? BOLOMETER_CONFIG.position.y;
+    this.floorY = options.floorY ?? BOLOMETER_CONFIG.floorY;
+    this.scale = options.scale ?? BOLOMETER_CONFIG.scale;
+    this.orientation = options.orientation ?? BOLOMETER_CONFIG.initialOrientationRad;
+    this.barrelLength = options.barrelLength ?? BOLOMETER_CONFIG.barrelLength;
+    this.apertureRadius = options.apertureRadius ?? BOLOMETER_CONFIG.apertureRadius;
+    this.width = options.width ?? BOLOMETER_CONFIG.dimensions.width;
+    this.height = options.height ?? BOLOMETER_CONFIG.dimensions.height;
+    this.visible = options.visible ?? true;
+
+    this._resources = null;
+  }
+
+  /**
+   * Returns the mechanical pivot center in logical world coordinates.
+   * @returns {{ x: number, y: number }}
+   */
+  getPosition() {
+    return { x: this.x, y: this.y };
+  }
+
+  /**
+   * Returns the floor-anchored mounting base position.
+   * @returns {{ x: number, y: number }}
+   */
+  getMountingPosition() {
+    return { x: this.x, y: this.floorY };
+  }
+
+  /**
+   * Returns the scaled dimensions of the bolometer assembly.
+   * @returns {{ width: number, height: number }}
+   */
+  getDimensions() {
+    return {
+      width: this.width * this.scale,
+      height: this.height * this.scale,
+    };
+  }
+
+  /**
+   * Returns the axis-aligned bounding box of the assembly.
+   * @returns {{ x: number, y: number, width: number, height: number }}
+   */
+  getBounds() {
+    const dims = this.getDimensions();
+    return {
+      x: this.x - dims.width * 0.5,
+      y: this.floorY - dims.height,
+      width: dims.width,
+      height: dims.height,
+    };
+  }
+
+  /**
+   * Returns the current sensor orientation in radians.
+   * @returns {number}
+   */
+  getOrientation() {
+    return this.orientation;
+  }
+
+  /**
+   * Returns the world coordinates of the radiant sensing aperture center.
+   * @returns {{ x: number, y: number }}
+   */
+  getApertureCenter() {
+    const dist = this.barrelLength * this.scale;
+    return {
+      x: this.x + Math.cos(this.orientation) * dist,
+      y: this.y + Math.sin(this.orientation) * dist,
+    };
+  }
+
+  /**
+   * Sets whether the bolometer assembly is rendered.
+   * @param {boolean} visible
+   */
+  setVisible(visible) {
+    this.visible = Boolean(visible);
+  }
+
+  /**
+   * @returns {boolean}
+   */
+  isVisible() {
+    return this.visible;
+  }
+
+  /**
+   * Lazily initializes reusable gradients to avoid per-frame allocations.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _ensureResources(ctx) {
+    if (this._resources) {
+      return;
+    }
+
+    const pedestalGrad = ctx.createLinearGradient(0, 0, 0, this.floorY - this.y);
+    pedestalGrad.addColorStop(0, '#334457');
+    pedestalGrad.addColorStop(1, '#161f2a');
+
+    const barrelGrad = ctx.createLinearGradient(0, -14, 0, 14);
+    barrelGrad.addColorStop(0, '#516780');
+    barrelGrad.addColorStop(0.5, '#2b3b4e');
+    barrelGrad.addColorStop(1, '#141d28');
+
+    const apertureGlow = ctx.createRadialGradient(0, 0, 1, 0, 0, this.apertureRadius);
+    apertureGlow.addColorStop(0, PALETTE.sensorCore);
+    apertureGlow.addColorStop(0.55, PALETTE.sensorLens);
+    apertureGlow.addColorStop(1, PALETTE.cavityDark);
+
+    this._resources = {
+      pedestalGrad,
+      barrelGrad,
+      apertureGlow,
+    };
+  }
+
+  /**
+   * Renders the static radiant bolometer assembly in 1280x720 logical coordinates.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  render(ctx) {
+    if (!this.visible) {
+      return;
+    }
+
+    this._ensureResources(ctx);
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.scale(this.scale, this.scale);
+
+    this._drawPedestalAndBase(ctx);
+    this._drawCableConduit(ctx);
+    this._drawOrientedSensorHead(ctx);
+    this._drawPivotTrunnion(ctx);
+
+    ctx.restore();
+  }
+
+  /**
+   * Draws the bolted mounting pedestal, caution strip, and junction box.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _drawPedestalAndBase(ctx) {
+    const baseOffsetY = (this.floorY - this.y) / this.scale;
+
+    // Floor contact shadow
+    ctx.fillStyle = PALETTE.shadow;
+    ctx.beginPath();
+    ctx.ellipse(0, baseOffsetY, 32, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pedestal column
+    ctx.fillStyle = this._resources.pedestalGrad;
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12, 8);
+    ctx.lineTo(12, 8);
+    ctx.lineTo(19, baseOffsetY - 10);
+    ctx.lineTo(-19, baseOffsetY - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Industrial junction box & identification label on pedestal
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.fillRect(-13, 24, 26, 22);
+    ctx.strokeRect(-13, 24, 26, 22);
+
+    // Restrained amber safety stripe
+    ctx.fillStyle = PALETTE.amberAccent;
+    ctx.fillRect(-12, 25, 24, 3);
+
+    // Label stencil
+    ctx.fillStyle = PALETTE.machinedRim;
+    ctx.font = 'bold 7px Consolas, "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BOL-01', 0, 38);
+
+    // Bolted floor mounting plate
+    ctx.fillStyle = PALETTE.steelLight;
+    ctx.fillRect(-26, baseOffsetY - 10, 52, 10);
+    ctx.strokeRect(-26, baseOffsetY - 10, 52, 10);
+
+    ctx.fillStyle = PALETTE.bolt;
+    for (const bx of [-20, -10, 10, 20]) {
+      ctx.beginPath();
+      ctx.arc(bx, baseOffsetY - 5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /**
+   * Draws armored cable connection from sensor rear to pedestal junction box.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _drawCableConduit(ctx) {
+    const cos = Math.cos(this.orientation);
+    const sin = Math.sin(this.orientation);
+    const rearX = -cos * 20;
+    const rearY = -sin * 20;
+
+    ctx.strokeStyle = PALETTE.cable;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(rearX, rearY);
+    ctx.quadraticCurveTo(rearX + 14, rearY + 26, 11, 34);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.steelLight;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+
+    // Junction connector collar
+    ctx.fillStyle = PALETTE.steelHighlight;
+    ctx.fillRect(8, 30, 6, 8);
+  }
+
+  /**
+   * Draws the cylindrical sensor enclosure, cooling fins, optical barrel, and radiant aperture.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _drawOrientedSensorHead(ctx) {
+    const len = this.barrelLength;
+    const apR = this.apertureRadius;
+
+    ctx.save();
+    ctx.rotate(this.orientation);
+
+    // Rear cylindrical housing with cooling fins
+    ctx.fillStyle = this._resources.barrelGrad;
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-22, -11, 28, 22);
+    ctx.strokeRect(-22, -11, 28, 22);
+
+    ctx.fillStyle = PALETTE.steelDark;
+    for (const fx of [-18, -13, -8]) {
+      ctx.fillRect(fx, -13, 2.5, 26);
+    }
+
+    // Protective armored upper/lower shroud
+    ctx.fillStyle = PALETTE.steelMid;
+    ctx.fillRect(4, -12, 16, 24);
+    ctx.strokeRect(4, -12, 16, 24);
+
+    // Precision optical collection barrel
+    ctx.fillStyle = this._resources.barrelGrad;
+    ctx.fillRect(18, -9, len - 22, 18);
+    ctx.strokeRect(18, -9, len - 22, 18);
+
+    // Amber alignment band on barrel
+    ctx.fillStyle = PALETTE.amberAccent;
+    ctx.fillRect(24, -9, 3, 18);
+
+    // Flared radiant sensing aperture bezel at barrel tip
+    ctx.fillStyle = PALETTE.steelLight;
+    ctx.beginPath();
+    ctx.moveTo(len - 5, -9);
+    ctx.lineTo(len + 2, -apR - 2);
+    ctx.lineTo(len + 2, apR + 2);
+    ctx.lineTo(len - 5, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Recessed radiant sensor element visible at aperture
+    ctx.save();
+    ctx.translate(len, 0);
+    ctx.fillStyle = PALETTE.cavityDark;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.5, apR - 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = this._resources.apertureGlow;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3.2, apR - 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = PALETTE.machinedRim;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.5, apR - 1, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Draws the stationary trunnion yoke and rotary adjustment pivot joint.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _drawPivotTrunnion(ctx) {
+    // Support yoke arms
+    ctx.fillStyle = PALETTE.steelMid;
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(-7, -2, 14, 14);
+    ctx.strokeRect(-7, -2, 14, 14);
+
+    // Rotary pivot housing & graduated dial ring
+    ctx.fillStyle = PALETTE.steelLight;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = PALETTE.bolt;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+

@@ -137,6 +137,13 @@ export const BOLOMETER_CONFIG = deepFreeze({
   thermalSignalMin: 0, // [PROVISIONAL DEFAULT]
   thermalSignalMax: 1, // [PROVISIONAL DEFAULT] Normalized signal strength
   aimAlignmentToleranceRad: 0.12, // [PROVISIONAL DEFAULT]
+  position: { x: 768, y: 582 }, // [PROVISIONAL DEFAULT] Mechanical pivot center
+  floorY: 648, // [ESTABLISHED] Main chamber floor Y
+  scale: 1, // [PROVISIONAL DEFAULT]
+  initialOrientationRad: -2.356, // [PROVISIONAL DEFAULT] -135 deg (up-left into pit)
+  barrelLength: 42, // [PROVISIONAL DEFAULT] Distance from pivot to aperture center
+  apertureRadius: 11, // [PROVISIONAL DEFAULT] Radiant aperture radius in px
+  dimensions: { width: 76, height: 104 }, // [PROVISIONAL DEFAULT]
 });
 
 /**
