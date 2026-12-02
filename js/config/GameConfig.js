@@ -156,12 +156,15 @@ export const BOLOMETER_CONFIG = deepFreeze({
  * G. Rotating Spotlight Cone Configuration
  */
 export const SPOTLIGHT_CONFIG = deepFreeze({
+  enabled: true, // [PROVISIONAL DEFAULT]
   visibilityRestricted: true, // [ESTABLISHED] Areas outside spotlight remain dark/obscured
   coneAngleRad: Math.PI / 5, // [PROVISIONAL DEFAULT] 36° cone
-  coneRange: 520, // [PROVISIONAL DEFAULT] Logical pixels
+  maxRange: 640, // [PROVISIONAL DEFAULT] Logical pixels
+  coneRange: 640, // [PROVISIONAL DEFAULT] Alias for maxRange
   rotationSpeedRadPerSec: 0.85, // [PROVISIONAL DEFAULT]
-  intensity: 0.9, // [PROVISIONAL DEFAULT]
-  edgeSoftness: 0.25, // [PROVISIONAL DEFAULT]
+  intensity: 0.92, // [PROVISIONAL DEFAULT] Peak cutout/illumination factor (0..1)
+  edgeSoftness: 0.28, // [PROVISIONAL DEFAULT] Angular edge feathering ratio
+  ambientDarkness: 0.86, // [PROVISIONAL DEFAULT] Darkness alpha outside spotlight cone
 });
 
 /**
