@@ -81,7 +81,8 @@ export const INPUT_CONFIG = deepFreeze({
     sensorAimCW: ['KeyL'],
     sensorRepositionLeft: ['KeyU'],
     sensorRepositionRight: ['KeyO'],
-    spotlightToggle: ['Space'],
+    thermalScan: ['Space'],
+    spotlightToggle: ['KeyT'],
     pauseToggle: ['Escape', 'KeyP'],
   },
   mouse: {
@@ -201,6 +202,15 @@ export const THERMAL_CONFIG = deepFreeze({
     minPowerFactor: 0, // [PROVISIONAL DEFAULT] Unpowered bolometer power factor
     insufficientDriveScale: 0.45, // [PROVISIONAL DEFAULT] Signal attenuation under INSUFFICIENT_DRIVE
     signalSmoothingRate: 10.0, // [PROVISIONAL DEFAULT] Signal smoothing rate (1/s)
+    maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Integration step clamp in seconds
+  },
+  scanning: {
+    scanDurationSec: 2.0, // [PROVISIONAL DEFAULT] Nominal time in seconds to reach 100% capture
+    minScanSignal: 0.14, // [PROVISIONAL DEFAULT] Minimum thermal signal required to scan
+    minCoilOutput: 20, // [PROVISIONAL DEFAULT] Minimum bolometer coil output (0..100) to scan
+    maxAlignmentErrorRad: 0.28, // [PROVISIONAL DEFAULT] Max angular error for stable scan lock
+    insufficientDriveScanScale: 0.35, // [PROVISIONAL DEFAULT] Scan speed multiplier under INSUFFICIENT_DRIVE (0 disables)
+    progressDecayRate: 35, // [PROVISIONAL DEFAULT] Progress % lost per second when scan lock is lost
     maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Integration step clamp in seconds
   },
   sourceTypes: {
