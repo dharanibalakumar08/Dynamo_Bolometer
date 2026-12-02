@@ -82,6 +82,7 @@ export const INPUT_CONFIG = deepFreeze({
     sensorRepositionLeft: ['KeyU'],
     sensorRepositionRight: ['KeyO'],
     thermalScan: ['Space'],
+    thermalMapToggle: ['KeyM'],
     spotlightToggle: ['KeyT'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -212,6 +213,22 @@ export const THERMAL_CONFIG = deepFreeze({
     insufficientDriveScanScale: 0.35, // [PROVISIONAL DEFAULT] Scan speed multiplier under INSUFFICIENT_DRIVE (0 disables)
     progressDecayRate: 35, // [PROVISIONAL DEFAULT] Progress % lost per second when scan lock is lost
     maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Integration step clamp in seconds
+  },
+  mapping: {
+    panelWidth: 760, // [PROVISIONAL DEFAULT] Diagnostic map panel width in logical px
+    panelHeight: 450, // [PROVISIONAL DEFAULT] Diagnostic map panel height in logical px
+    panelX: 260, // [PROVISIONAL DEFAULT] Centered horizontally in 1280px
+    panelY: 135, // [PROVISIONAL DEFAULT] Centered vertically in 720px
+    mapPadding: 34, // [PROVISIONAL DEFAULT] Inner schematic padding
+    defaultOpen: false, // [ESTABLISHED] Map starts closed
+    baseNodeRadius: 8, // [PROVISIONAL DEFAULT] Minimum mapped node marker radius
+    maxHeatGlowRadius: 28, // [PROVISIONAL DEFAULT] Additional thermal glow radius at 100% intensity
+    chamberBounds: {
+      minX: 44, // [ESTABLISHED]
+      maxX: 1236, // [ESTABLISHED]
+      minY: 68, // [ESTABLISHED]
+      maxY: 648, // [ESTABLISHED]
+    },
   },
   sourceTypes: {
     OVERHEATED_BEARING: 'OVERHEATED_BEARING',

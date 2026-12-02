@@ -20,11 +20,12 @@ import { BolometerDriveSystem } from './systems/BolometerDriveSystem.js';
 import { ThermalSourceManager } from './systems/ThermalSourceManager.js';
 import { ThermalDetectionSystem } from './systems/ThermalDetectionSystem.js';
 import { ThermalScanningSystem } from './systems/ThermalScanningSystem.js';
+import { ThermalMappingSystem } from './systems/ThermalMappingSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 20,
-  version: '0.20.0',
+  phase: 21,
+  version: '0.21.0',
 });
 
 export const gameState = new GameState({
@@ -44,6 +45,7 @@ let bolometerDriveSystem = null;
 let thermalSourceManager = null;
 let thermalDetectionSystem = null;
 let thermalScanningSystem = null;
+let thermalMappingSystem = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -150,6 +152,14 @@ export function getThermalScanningSystem() {
 }
 
 /**
+ * Returns the active ThermalMappingSystem instance, if initialized.
+ * @returns {ThermalMappingSystem|null}
+ */
+export function getThermalMappingSystem() {
+  return thermalMappingSystem;
+}
+
+/**
  * Reads horizontal movement direction (-1, 0, 1) from configurable GameConfig bindings.
  * @param {InputManager} activeInput
  * @returns {number}
@@ -200,6 +210,15 @@ function getSensorRepositionInput(activeInput) {
  */
 function isThermalScanInputActive(activeInput) {
   return INPUT_CONFIG.keyBindings.thermalScan.some((code) => activeInput.isKeyDown(code));
+}
+
+/**
+ * Returns true on the frame the player presses the thermal map toggle key (M).
+ * @param {InputManager} activeInput
+ * @returns {boolean}
+ */
+function isThermalMapTogglePressed(activeInput) {
+  return INPUT_CONFIG.keyBindings.thermalMapToggle.some((code) => activeInput.isKeyPressed(code));
 }
 
 /**
@@ -260,9 +279,12 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning, activeMapping) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
+    if (isThermalMapTogglePressed(activeInput)) {
+      activeMapping.toggle();
+    }
     if (stateManager.isRunning()) {
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
@@ -272,10 +294,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeThermalSources.update(timing.deltaTime);
       activeDetection.update(timing.deltaTime);
       activeScanning.update(timing.deltaTime, isThermalScanInputActive(activeInput));
-      const capturedEvents = activeScanning.consumeCaptureEvents();
-      for (const evt of capturedEvents) {
-        console.info(`[${APP_INFO.name}] Thermal source captured: ${evt.sourceId} (${evt.type})`);
-      }
+      activeMapping.update(timing.deltaTime);
       activeSpotlight.update(timing.deltaTime);
     }
     activeEnvironment.render(ctx);
@@ -286,6 +305,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
     activeLighting.render(ctx, timing.elapsedGameTime);
     activeSpotlight.render(ctx);
     activeScanning.render(ctx, activeBolometer);
+    activeMapping.render(ctx);
     activeInput.update();
   });
 
@@ -376,6 +396,7 @@ async function initializeApplication() {
     });
     thermalDetectionSystem = new ThermalDetectionSystem(bolometer, bolometerDriveSystem, thermalSourceManager, THERMAL_CONFIG.detection);
     thermalScanningSystem = new ThermalScanningSystem(thermalDetectionSystem, bolometerDriveSystem, thermalSourceManager, THERMAL_CONFIG.scanning);
+    thermalMappingSystem = new ThermalMappingSystem(thermalScanningSystem, thermalSourceManager, THERMAL_CONFIG.mapping);
     spotlightSystem = new SpotlightSystem(bolometer, {
       enabled: SPOTLIGHT_CONFIG.enabled,
       maxRange: SPOTLIGHT_CONFIG.maxRange,
@@ -386,7 +407,7 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem, thermalMappingSystem);
     gameState.initialize();
     await delay(160);
 
