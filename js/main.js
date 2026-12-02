@@ -11,13 +11,14 @@ import { InputManager } from './systems/InputManager.js';
 import { Environment } from './systems/Environment.js';
 import { EnvironmentLighting } from './systems/EnvironmentLighting.js';
 import { Technician } from './entities/Technician.js';
+import { Flywheel } from './entities/Flywheel.js';
 import { PhysicsSystem } from './systems/PhysicsSystem.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 10,
-  version: '0.10.0',
+  phase: 11,
+  version: '0.11.0',
 });
 
 export const gameState = new GameState({
@@ -28,6 +29,7 @@ let inputManager = null;
 let environment = null;
 let environmentLighting = null;
 let technician = null;
+let flywheel = null;
 let physicsSystem = null;
 let collisionSystem = null;
 
@@ -61,6 +63,14 @@ export function getInputManager() {
  */
 export function getTechnician() {
   return technician;
+}
+
+/**
+ * Returns the active Flywheel entity instance, if initialized.
+ * @returns {Flywheel|null}
+ */
+export function getFlywheel() {
+  return flywheel;
 }
 
 /**
@@ -148,7 +158,7 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activePhysics, activeCollision) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activePhysics, activeCollision) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (stateManager.isRunning()) {
@@ -156,6 +166,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
     }
     activeEnvironment.render(ctx);
+    activeFlywheel.render(ctx);
     activeTechnician.render(ctx);
     activeLighting.render(ctx, timing.elapsedGameTime);
     activeInput.update();
@@ -215,6 +226,14 @@ async function initializeApplication() {
       facing: 1,
       visible: true,
     });
+    flywheel = new Flywheel({
+      x: 895,
+      y: 558,
+      outerRadius: 72,
+      spokeCount: 6,
+      floorY: PHYSICS_CONFIG.chamberBounds.floorY,
+      visible: true,
+    });
     physicsSystem = new PhysicsSystem(technician, PHYSICS_CONFIG);
     collisionSystem = new CollisionSystem();
     for (const collider of COLLISION_CONFIG.staticColliders) {
@@ -225,7 +244,7 @@ async function initializeApplication() {
       mask: COLLISION_CONFIG.technicianMask,
       solid: true,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, physicsSystem, collisionSystem);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, physicsSystem, collisionSystem);
     gameState.initialize();
     await delay(160);
 
