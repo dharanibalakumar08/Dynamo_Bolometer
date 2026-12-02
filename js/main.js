@@ -18,8 +18,8 @@ import { CollisionSystem } from './systems/CollisionSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 13,
-  version: '0.13.0',
+  phase: 14,
+  version: '0.14.0',
 });
 
 export const gameState = new GameState({
@@ -122,6 +122,17 @@ function getFlywheelThrottleInput(activeInput) {
 }
 
 /**
+ * Reads bolometer sensor aiming direction (-1 CCW, 0, +1 CW) from GameConfig bindings.
+ * @param {InputManager} activeInput
+ * @returns {number}
+ */
+function getSensorAimInput(activeInput) {
+  const ccwPressed = INPUT_CONFIG.keyBindings.sensorAimCCW.some((code) => activeInput.isKeyDown(code));
+  const cwPressed = INPUT_CONFIG.keyBindings.sensorAimCW.some((code) => activeInput.isKeyDown(code));
+  return (cwPressed ? 1 : 0) - (ccwPressed ? 1 : 0);
+}
+
+/**
  * Updates the loading screen progress bar and status message.
  * @param {HTMLElement} barElement
  * @param {HTMLElement} statusElement
@@ -186,6 +197,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
       activeFlywheel.update(timing.deltaTime, getFlywheelThrottleInput(activeInput));
+      activeBolometer.update(timing.deltaTime, getSensorAimInput(activeInput));
     }
     activeEnvironment.render(ctx);
     activeFlywheel.render(ctx);

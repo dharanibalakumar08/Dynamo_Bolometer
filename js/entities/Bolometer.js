@@ -3,10 +3,18 @@
  * Static 2D industrial radiant bolometer installation with machined sensor enclosure,
  * optical collection barrel, radiant sensing aperture, mechanical pivot, cable conduit,
  * and bolted instrumentation pedestal.
- * Note: Sensor rotation, aiming, spotlight, and thermal detection are NOT implemented in Phase 13.
+ * Note: Directional spotlight, thermal detection, and thermal mapping are NOT implemented in Phase 14.
  */
 
 import { BOLOMETER_CONFIG } from '../config/GameConfig.js';
+
+function positiveOrFallback(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function finiteOrFallback(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
 
 const PALETTE = Object.freeze({
   outline: '#090d12',
@@ -45,7 +53,18 @@ export class Bolometer {
     this.y = options.y ?? BOLOMETER_CONFIG.position.y;
     this.floorY = options.floorY ?? BOLOMETER_CONFIG.floorY;
     this.scale = options.scale ?? BOLOMETER_CONFIG.scale;
-    this.orientation = options.orientation ?? BOLOMETER_CONFIG.initialOrientationRad;
+
+    const minLimit = finiteOrFallback(options.minOrientation, BOLOMETER_CONFIG.minOrientationRad);
+    const maxLimit = finiteOrFallback(options.maxOrientation, BOLOMETER_CONFIG.maxOrientationRad);
+    this.minOrientation = Math.min(minLimit, maxLimit);
+    this.maxOrientation = Math.max(minLimit, maxLimit);
+
+    const rawOrientation = finiteOrFallback(options.orientation, BOLOMETER_CONFIG.initialOrientationRad);
+    this.orientation = Math.min(Math.max(rawOrientation, this.minOrientation), this.maxOrientation);
+    this.rotationSpeed = positiveOrFallback(options.rotationSpeed, BOLOMETER_CONFIG.rotationSpeedRadPerSec);
+    this.maxDeltaTime = positiveOrFallback(options.maxDeltaTime, BOLOMETER_CONFIG.maxDeltaTime);
+    this.angularVelocity = 0;
+
     this.barrelLength = options.barrelLength ?? BOLOMETER_CONFIG.barrelLength;
     this.apertureRadius = options.apertureRadius ?? BOLOMETER_CONFIG.apertureRadius;
     this.width = options.width ?? BOLOMETER_CONFIG.dimensions.width;
@@ -97,11 +116,71 @@ export class Bolometer {
   }
 
   /**
+   * Advances sensor rotation around the mechanical pivot by deltaTime seconds.
+   * @param {number} deltaTime
+   * @param {number} [aimInput=0] - Negative for CCW, positive for CW, 0 to stop.
+   */
+  update(deltaTime, aimInput = 0) {
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) {
+      this.angularVelocity = 0;
+      return;
+    }
+
+    const dt = Math.min(deltaTime, this.maxDeltaTime);
+    const dir = aimInput > 0 ? 1 : (aimInput < 0 ? -1 : 0);
+
+    if (dir === 0) {
+      this.angularVelocity = 0;
+      return;
+    }
+
+    let nextOrientation = this.orientation + dir * this.rotationSpeed * dt;
+    if (nextOrientation <= this.minOrientation) {
+      nextOrientation = this.minOrientation;
+      this.angularVelocity = 0;
+    } else if (nextOrientation >= this.maxOrientation) {
+      nextOrientation = this.maxOrientation;
+      this.angularVelocity = 0;
+    } else {
+      this.angularVelocity = dir * this.rotationSpeed;
+    }
+
+    this.orientation = nextOrientation;
+  }
+
+  /**
    * Returns the current sensor orientation in radians.
    * @returns {number}
    */
   getOrientation() {
     return this.orientation;
+  }
+
+  /**
+   * Returns current angular rotation speed in rad/s (0 when stopped).
+   * @returns {number}
+   */
+  getAngularVelocity() {
+    return this.angularVelocity;
+  }
+
+  /**
+   * Returns configured rotation speed in rad/s.
+   * @returns {number}
+   */
+  getRotationSpeed() {
+    return this.rotationSpeed;
+  }
+
+  /**
+   * Returns mechanical orientation limits in radians.
+   * @returns {{ min: number, max: number }}
+   */
+  getOrientationLimits() {
+    return {
+      min: this.minOrientation,
+      max: this.maxOrientation,
+    };
   }
 
   /**

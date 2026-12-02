@@ -77,6 +77,8 @@ export const INPUT_CONFIG = deepFreeze({
     repositionRight: ['KeyD', 'ArrowRight'],
     flywheelAccelerate: ['KeyE', 'BracketRight'],
     flywheelDecelerate: ['KeyQ', 'BracketLeft'],
+    sensorAimCCW: ['KeyJ'],
+    sensorAimCW: ['KeyL'],
     spotlightToggle: ['Space'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -141,6 +143,10 @@ export const BOLOMETER_CONFIG = deepFreeze({
   floorY: 648, // [ESTABLISHED] Main chamber floor Y
   scale: 1, // [PROVISIONAL DEFAULT]
   initialOrientationRad: -2.356, // [PROVISIONAL DEFAULT] -135 deg (up-left into pit)
+  rotationSpeedRadPerSec: 1.4, // [PROVISIONAL DEFAULT] Sensor angular rotation speed
+  minOrientationRad: -2.967, // [PROVISIONAL DEFAULT] -170 deg mechanical CCW limit
+  maxOrientationRad: -0.175, // [PROVISIONAL DEFAULT] -10 deg mechanical CW limit
+  maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Physics step clamp in seconds
   barrelLength: 42, // [PROVISIONAL DEFAULT] Distance from pivot to aperture center
   apertureRadius: 11, // [PROVISIONAL DEFAULT] Radiant aperture radius in px
   dimensions: { width: 76, height: 104 }, // [PROVISIONAL DEFAULT]
