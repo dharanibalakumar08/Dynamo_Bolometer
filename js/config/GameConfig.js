@@ -79,6 +79,8 @@ export const INPUT_CONFIG = deepFreeze({
     flywheelDecelerate: ['KeyQ', 'BracketLeft'],
     sensorAimCCW: ['KeyJ'],
     sensorAimCW: ['KeyL'],
+    sensorRepositionLeft: ['KeyU'],
+    sensorRepositionRight: ['KeyO'],
     spotlightToggle: ['Space'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -150,6 +152,15 @@ export const BOLOMETER_CONFIG = deepFreeze({
   barrelLength: 42, // [PROVISIONAL DEFAULT] Distance from pivot to aperture center
   apertureRadius: 11, // [PROVISIONAL DEFAULT] Radiant aperture radius in px
   dimensions: { width: 76, height: 104 }, // [PROVISIONAL DEFAULT]
+  reposition: {
+    minX: 468, // [PROVISIONAL DEFAULT] Left carriage stop (clear of technician/ladders)
+    maxX: 768, // [PROVISIONAL DEFAULT] Right carriage stop (clear of flywheel)
+    initialX: 768, // [PROVISIONAL DEFAULT]
+    moveSpeed: 160, // [PROVISIONAL DEFAULT] Max carriage speed in px/s
+    acceleration: 1200, // [PROVISIONAL DEFAULT] Carriage acceleration in px/s^2
+    deceleration: 1600, // [PROVISIONAL DEFAULT] Carriage deceleration in px/s^2
+    maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Physics step clamp in seconds
+  },
 });
 
 /**

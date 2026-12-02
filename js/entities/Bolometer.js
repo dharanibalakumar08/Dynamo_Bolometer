@@ -3,7 +3,7 @@
  * Static 2D industrial radiant bolometer installation with machined sensor enclosure,
  * optical collection barrel, radiant sensing aperture, mechanical pivot, cable conduit,
  * and bolted instrumentation pedestal.
- * Note: Directional spotlight, thermal detection, and thermal mapping are NOT implemented in Phase 14.
+ * Note: Thermal detection, flywheel-bolometer coupling, and torque mechanics are NOT implemented in Phase 16.
  */
 
 import { BOLOMETER_CONFIG } from '../config/GameConfig.js';
@@ -49,10 +49,22 @@ export class Bolometer {
    * }} [options]
    */
   constructor(options = {}) {
-    this.x = options.x ?? BOLOMETER_CONFIG.position.x;
+    const minRail = finiteOrFallback(options.minX, BOLOMETER_CONFIG.reposition.minX);
+    const maxRail = finiteOrFallback(options.maxX, BOLOMETER_CONFIG.reposition.maxX);
+    this.minX = Math.min(minRail, maxRail);
+    this.maxX = Math.max(minRail, maxRail);
+
+    const rawX = finiteOrFallback(options.x, BOLOMETER_CONFIG.position.x);
+    this.x = Math.min(Math.max(rawX, this.minX), this.maxX);
     this.y = options.y ?? BOLOMETER_CONFIG.position.y;
     this.floorY = options.floorY ?? BOLOMETER_CONFIG.floorY;
     this.scale = options.scale ?? BOLOMETER_CONFIG.scale;
+
+    this.repositionSpeed = positiveOrFallback(options.moveSpeed, BOLOMETER_CONFIG.reposition.moveSpeed);
+    this.repositionAccel = positiveOrFallback(options.repositionAcceleration, BOLOMETER_CONFIG.reposition.acceleration);
+    this.repositionDecel = positiveOrFallback(options.repositionDeceleration, BOLOMETER_CONFIG.reposition.deceleration);
+    this.repositionVelocity = 0;
+    this._repositionInput = 0;
 
     const minLimit = finiteOrFallback(options.minOrientation, BOLOMETER_CONFIG.minOrientationRad);
     const maxLimit = finiteOrFallback(options.maxOrientation, BOLOMETER_CONFIG.maxOrientationRad);
@@ -116,36 +128,99 @@ export class Bolometer {
   }
 
   /**
-   * Advances sensor rotation around the mechanical pivot by deltaTime seconds.
+   * Sets horizontal carriage repositioning input (-1 left, 0 stop, +1 right).
+   * @param {number} input
+   */
+  setRepositionInput(input) {
+    this._repositionInput = input > 0 ? 1 : (input < 0 ? -1 : 0);
+  }
+
+  /**
+   * Returns horizontal carriage track limits in logical pixels.
+   * @returns {{ minX: number, maxX: number }}
+   */
+  getRepositionLimits() {
+    return {
+      minX: this.minX,
+      maxX: this.maxX,
+    };
+  }
+
+  /**
+   * Returns a read-only snapshot of current carriage repositioning state.
+   */
+  getRepositionState() {
+    return {
+      x: this.x,
+      y: this.floorY,
+      velocityX: this.repositionVelocity,
+      minX: this.minX,
+      maxX: this.maxX,
+      direction: this.repositionVelocity > 0 ? 1 : (this.repositionVelocity < 0 ? -1 : 0),
+    };
+  }
+
+  /**
+   * Advances sensor rotation around pivot and carriage repositioning along the mounting track.
    * @param {number} deltaTime
    * @param {number} [aimInput=0] - Negative for CCW, positive for CW, 0 to stop.
+   * @param {number | null} [repositionInput=null] - Optional override for carriage input (-1, 0, +1).
    */
-  update(deltaTime, aimInput = 0) {
+  update(deltaTime, aimInput = 0, repositionInput = null) {
     if (!Number.isFinite(deltaTime) || deltaTime <= 0) {
       this.angularVelocity = 0;
       return;
     }
 
     const dt = Math.min(deltaTime, this.maxDeltaTime);
-    const dir = aimInput > 0 ? 1 : (aimInput < 0 ? -1 : 0);
 
+    // 1. Sensor pivot rotation
+    const dir = aimInput > 0 ? 1 : (aimInput < 0 ? -1 : 0);
     if (dir === 0) {
       this.angularVelocity = 0;
-      return;
-    }
-
-    let nextOrientation = this.orientation + dir * this.rotationSpeed * dt;
-    if (nextOrientation <= this.minOrientation) {
-      nextOrientation = this.minOrientation;
-      this.angularVelocity = 0;
-    } else if (nextOrientation >= this.maxOrientation) {
-      nextOrientation = this.maxOrientation;
-      this.angularVelocity = 0;
     } else {
-      this.angularVelocity = dir * this.rotationSpeed;
+      let nextOrientation = this.orientation + dir * this.rotationSpeed * dt;
+      if (nextOrientation <= this.minOrientation) {
+        nextOrientation = this.minOrientation;
+        this.angularVelocity = 0;
+      } else if (nextOrientation >= this.maxOrientation) {
+        nextOrientation = this.maxOrientation;
+        this.angularVelocity = 0;
+      } else {
+        this.angularVelocity = dir * this.rotationSpeed;
+      }
+      this.orientation = nextOrientation;
     }
 
-    this.orientation = nextOrientation;
+    // 2. Mechanical track repositioning
+    const activeReposition = repositionInput !== null ? repositionInput : this._repositionInput;
+    const moveDir = activeReposition > 0 ? 1 : (activeReposition < 0 ? -1 : 0);
+
+    if (moveDir !== 0) {
+      this.repositionVelocity += moveDir * this.repositionAccel * dt;
+      if (this.repositionVelocity > this.repositionSpeed) {
+        this.repositionVelocity = this.repositionSpeed;
+      } else if (this.repositionVelocity < -this.repositionSpeed) {
+        this.repositionVelocity = -this.repositionSpeed;
+      }
+    } else {
+      const decelStep = this.repositionDecel * dt;
+      if (Math.abs(this.repositionVelocity) <= decelStep) {
+        this.repositionVelocity = 0;
+      } else {
+        this.repositionVelocity -= Math.sign(this.repositionVelocity) * decelStep;
+      }
+    }
+
+    let nextX = this.x + this.repositionVelocity * dt;
+    if (nextX <= this.minX) {
+      nextX = this.minX;
+      if (this.repositionVelocity < 0) this.repositionVelocity = 0;
+    } else if (nextX >= this.maxX) {
+      nextX = this.maxX;
+      if (this.repositionVelocity > 0) this.repositionVelocity = 0;
+    }
+    this.x = nextX;
   }
 
   /**
@@ -252,6 +327,7 @@ export class Bolometer {
     this._ensureResources(ctx);
 
     ctx.save();
+    this._drawMountingRail(ctx);
     ctx.translate(this.x, this.y);
     ctx.scale(this.scale, this.scale);
 
@@ -261,6 +337,31 @@ export class Bolometer {
     this._drawPivotTrunnion(ctx);
 
     ctx.restore();
+  }
+
+  /**
+   * Draws the fixed horizontal industrial mounting rail and end-stop bumpers.
+   * @param {CanvasRenderingContext2D} ctx
+   */
+  _drawMountingRail(ctx) {
+    const railLeft = this.minX - 30;
+    const railRight = this.maxX + 30;
+    const railW = railRight - railLeft;
+    const railY = this.floorY - 6;
+
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(railLeft, railY, railW, 6);
+    ctx.strokeRect(railLeft, railY, railW, 6);
+
+    ctx.fillStyle = PALETTE.steelLight;
+    ctx.fillRect(railLeft, railY, railW, 2);
+
+    // End-stop bumpers
+    ctx.fillStyle = PALETTE.amberMuted;
+    ctx.fillRect(railLeft, railY - 4, 6, 10);
+    ctx.fillRect(railRight - 6, railY - 4, 6, 10);
   }
 
   /**

@@ -19,8 +19,8 @@ import { SpotlightSystem } from './systems/SpotlightSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 15,
-  version: '0.15.0',
+  phase: 16,
+  version: '0.16.0',
 });
 
 export const gameState = new GameState({
@@ -143,6 +143,17 @@ function getSensorAimInput(activeInput) {
 }
 
 /**
+ * Reads bolometer carriage repositioning direction (-1 left, 0, +1 right) from GameConfig bindings.
+ * @param {InputManager} activeInput
+ * @returns {number}
+ */
+function getSensorRepositionInput(activeInput) {
+  const leftPressed = INPUT_CONFIG.keyBindings.sensorRepositionLeft.some((code) => activeInput.isKeyDown(code));
+  const rightPressed = INPUT_CONFIG.keyBindings.sensorRepositionRight.some((code) => activeInput.isKeyDown(code));
+  return (rightPressed ? 1 : 0) - (leftPressed ? 1 : 0);
+}
+
+/**
  * Updates the loading screen progress bar and status message.
  * @param {HTMLElement} barElement
  * @param {HTMLElement} statusElement
@@ -207,7 +218,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
       activeFlywheel.update(timing.deltaTime, getFlywheelThrottleInput(activeInput));
-      activeBolometer.update(timing.deltaTime, getSensorAimInput(activeInput));
+      activeBolometer.update(timing.deltaTime, getSensorAimInput(activeInput), getSensorRepositionInput(activeInput));
       activeSpotlight.update(timing.deltaTime);
     }
     activeEnvironment.render(ctx);
