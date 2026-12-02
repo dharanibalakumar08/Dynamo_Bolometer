@@ -145,10 +145,22 @@ export class Environment {
     }
     ctx.stroke();
 
-    // Recessed central turbine bay (narrower in calm starter Sector 01, wider in Sector 02+)
-    const isCalmStarter = this.layoutId === 'sector_01_calm';
-    const bayX = isCalmStarter ? 340 : 220;
-    const bayW = isCalmStarter ? 600 : 840;
+    // Recessed central turbine bay sized by level complexity
+    let bayX = 220;
+    let bayW = 840;
+    if (this.layoutId === 'sector_01_calm') {
+      bayX = 340;
+      bayW = 600;
+    } else if (this.layoutId === 'sector_03_multi_node') {
+      bayX = 160;
+      bayW = 960;
+    } else if (this.layoutId === 'sector_04_dynamic_turbine') {
+      bayX = 120;
+      bayW = 1040;
+    } else if (this.layoutId === 'sector_05_maximum_torque') {
+      bayX = 80;
+      bayW = 1120;
+    }
     ctx.fillStyle = this._cachedGradients.pitRecessGrad;
     ctx.fillRect(bayX, 110, bayW, 538);
     ctx.strokeStyle = PALETTE.steelDark;
@@ -353,11 +365,22 @@ export class Environment {
       ctx.fill();
     }
 
-    // Flanking auxiliary pump/governor housings (expanded in Sector 02+)
+    // Flanking auxiliary pump/governor housings (expanded in Levels 2-5)
     this._drawAuxEquipmentUnit(ctx, 136, 540, 108, 108);
     this._drawAuxEquipmentUnit(ctx, 1036, 540, 108, 108);
     if (this.layoutId !== 'sector_01_calm') {
       this._drawAuxEquipmentUnit(ctx, 1030, 316, 86, 80);
+    }
+    if (this.layoutId === 'sector_03_multi_node' || this.layoutId === 'sector_04_dynamic_turbine' || this.layoutId === 'sector_05_maximum_torque') {
+      this._drawAuxEquipmentUnit(ctx, 146, 316, 86, 80);
+    }
+    if (this.layoutId === 'sector_04_dynamic_turbine' || this.layoutId === 'sector_05_maximum_torque') {
+      this._drawAuxEquipmentUnit(ctx, 326, 412, 76, 84);
+      this._drawAuxEquipmentUnit(ctx, 880, 340, 76, 84);
+    }
+    if (this.layoutId === 'sector_05_maximum_torque') {
+      this._drawAuxEquipmentUnit(ctx, 224, 168, 72, 60);
+      this._drawAuxEquipmentUnit(ctx, 944, 168, 72, 60);
     }
   }
 
@@ -410,6 +433,12 @@ export class Environment {
     this._drawLadder(ctx, 212, 396, 252);
     this._drawLadder(ctx, 1184, 228, 168);
     this._drawLadder(ctx, 1012, 396, 252);
+
+    // Additional central overhead bridge in Levels 3-5
+    if (this.layoutId === 'sector_03_multi_node' || this.layoutId === 'sector_04_dynamic_turbine' || this.layoutId === 'sector_05_maximum_torque') {
+      this._drawPlatform(ctx, 344, 228, 240, 14, true);
+      this._drawPlatform(ctx, 696, 228, 240, 14, true);
+    }
   }
 
   /**

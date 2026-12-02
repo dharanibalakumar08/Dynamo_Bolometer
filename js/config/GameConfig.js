@@ -84,6 +84,7 @@ export const INPUT_CONFIG = deepFreeze({
     thermalScan: ['Space'],
     thermalMapToggle: ['KeyM'],
     hudToggle: ['KeyH'],
+    torqueStabilize: ['KeyR'],
     spotlightToggle: ['KeyT'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -284,7 +285,7 @@ export const THERMAL_CONFIG = deepFreeze({
 });
 
 /**
- * I. Backspin Torque Spike Configuration
+ * I. Backspin Torque Spike & Recovery Configuration (Phases 26-27)
  */
 export const TORQUE_CONFIG = deepFreeze({
   enabled: true, // [ESTABLISHED] Core mandatory gameplay challenge
@@ -292,8 +293,61 @@ export const TORQUE_CONFIG = deepFreeze({
   maxTorque: 100, // [PROVISIONAL DEFAULT]
   warningThreshold: 60, // [PROVISIONAL DEFAULT]
   spikeThreshold: 80, // [PROVISIONAL DEFAULT]
-  recoveryRate: 15, // [PROVISIONAL DEFAULT] Units per second
+  recoveryRate: 18, // [PROVISIONAL DEFAULT] Passive recovery when flywheel RPM is low
+  stabilizeRate: 42, // [PROVISIONAL DEFAULT] Active recovery rate when holding KeyR
   stabilizationDamping: 0.85, // [PROVISIONAL DEFAULT]
+  baseGenerationRate: 14, // [PROVISIONAL DEFAULT] Torque/sec at full RPM & full level intensity
+  spikeIntervalBaseSec: 8.5, // [PROVISIONAL DEFAULT] Average interval between backspin spikes
+  spikeImpulse: 28, // [PROVISIONAL DEFAULT] Instant torque jump on spike
+  maxDisturbanceRad: 0.14, // [PROVISIONAL DEFAULT] Max angular wobble in radians under critical torque
+  overloadDurationSec: 4.5, // [PROVISIONAL DEFAULT] Time at >= 98 torque before mechanical overload
+  maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT]
+});
+
+/**
+ * N. Environmental Hazards Configuration (Phase 28)
+ */
+export const HAZARD_CONFIG = deepFreeze({
+  steamCycleSec: 7.0, // [PROVISIONAL DEFAULT]
+  steamActiveSec: 2.6, // [PROVISIONAL DEFAULT]
+  arcCycleSec: 8.5, // [PROVISIONAL DEFAULT]
+  arcActiveSec: 2.0, // [PROVISIONAL DEFAULT]
+  levelHazards: {
+    1: [],
+    2: [
+      { id: 'h2_steam_1', type: 'STEAM_VENT', x: 520, y: 500, radius: 56, phaseOffset: 0.5 },
+    ],
+    3: [
+      { id: 'h3_steam_1', type: 'STEAM_VENT', x: 460, y: 310, radius: 60, phaseOffset: 0.2 },
+      { id: 'h3_arc_1', type: 'ELECTRICAL_ARC', x: 170, y: 356, radius: 48, phaseOffset: 2.4 },
+    ],
+    4: [
+      { id: 'h4_steam_1', type: 'STEAM_VENT', x: 410, y: 420, radius: 62, phaseOffset: 0.0 },
+      { id: 'h4_steam_2', type: 'STEAM_VENT', x: 860, y: 390, radius: 62, phaseOffset: 3.1 },
+      { id: 'h4_arc_1', type: 'ELECTRICAL_ARC', x: 1140, y: 480, radius: 52, phaseOffset: 1.5 },
+    ],
+    5: [
+      { id: 'h5_steam_1', type: 'STEAM_VENT', x: 380, y: 320, radius: 64, phaseOffset: 0.4 },
+      { id: 'h5_steam_2', type: 'STEAM_VENT', x: 880, y: 300, radius: 64, phaseOffset: 3.4 },
+      { id: 'h5_arc_1', type: 'ELECTRICAL_ARC', x: 130, y: 480, radius: 52, phaseOffset: 1.1 },
+      { id: 'h5_arc_2', type: 'ELECTRICAL_ARC', x: 1140, y: 480, radius: 52, phaseOffset: 4.2 },
+    ],
+  },
+});
+
+/**
+ * O. Audio & Persistence Configuration (Phases 30 & 32)
+ */
+export const AUDIO_CONFIG = deepFreeze({
+  defaultMasterVolume: 0.7, // [PROVISIONAL DEFAULT]
+  defaultMusicVolume: 0.45, // [PROVISIONAL DEFAULT]
+  defaultSfxVolume: 0.8, // [PROVISIONAL DEFAULT]
+  defaultMuted: false, // [PROVISIONAL DEFAULT]
+});
+
+export const STORAGE_CONFIG = deepFreeze({
+  saveKey: 'dynamo_bolometer_save_v1',
+  settingsKey: 'dynamo_bolometer_settings_v1',
 });
 
 /**
@@ -397,11 +451,19 @@ export const LEVEL_CONFIG = deepFreeze({
       difficulty: 'Medium', // [ESTABLISHED]
       description: 'Complex turbine pit layout with multiple concealed thermal nodes requiring accurate alignment.',
       environmentId: 'turbine_pit_sector_03', // [PROVISIONAL DEFAULT]
-      plannedHeatSourceCount: 4, // [PROVISIONAL DEFAULT]
-      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
+      environmentLayout: 'sector_03_multi_node', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 4, // [ESTABLISHED]
+      requiredMappingPercent: 100, // [ESTABLISHED]
       plannedTorqueIntensity: 0.45, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'narrowed_rotating_cone', // [PROVISIONAL DEFAULT]
       mappingObjective: 'Locate multiple hidden thermal sources across complex chamber layouts using accurate aiming.', // [ESTABLISHED]
+      sources: [
+        // [PROVISIONAL DEFAULT] Level 3: 4 hidden thermal sources
+        { id: 'l3_bearing_01', type: 'OVERHEATED_BEARING', x: 640, y: 452, heatIntensity: 0.85, detectionRadius: 44, temperatureC: 116, active: true },
+        { id: 'l3_pipe_joint_01', type: 'HEATED_PIPE_JOINT', x: 404, y: 162, heatIntensity: 0.82, detectionRadius: 42, temperatureC: 98, active: true },
+        { id: 'l3_coupling_01', type: 'HOT_MECHANICAL_COUPLING', x: 1060, y: 456, heatIntensity: 0.84, detectionRadius: 44, temperatureC: 105, active: true },
+        { id: 'l3_electrical_01', type: 'ELECTRICAL_EQUIPMENT', x: 170, y: 356, heatIntensity: 0.83, detectionRadius: 42, temperatureC: 91, active: true },
+      ],
     },
     {
       id: 4, // [ESTABLISHED]
@@ -410,11 +472,20 @@ export const LEVEL_CONFIG = deepFreeze({
       difficulty: 'Medium', // [ESTABLISHED]
       description: 'Dynamic mechanical conditions and moderate backspin torque demanding active sensor repositioning.',
       environmentId: 'turbine_pit_sector_04', // [PROVISIONAL DEFAULT]
-      plannedHeatSourceCount: 5, // [PROVISIONAL DEFAULT]
-      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
+      environmentLayout: 'sector_04_dynamic_turbine', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 5, // [ESTABLISHED]
+      requiredMappingPercent: 100, // [ESTABLISHED]
       plannedTorqueIntensity: 0.70, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'restricted_dynamic_cone', // [PROVISIONAL DEFAULT]
       mappingObjective: 'Operate under demanding mechanical conditions with dynamic activity and moderate backspin.', // [ESTABLISHED]
+      sources: [
+        // [PROVISIONAL DEFAULT] Level 4: 5 hidden thermal sources
+        { id: 'l4_bearing_01', type: 'OVERHEATED_BEARING', x: 640, y: 452, heatIntensity: 0.84, detectionRadius: 44, temperatureC: 118, active: true },
+        { id: 'l4_shaft_01', type: 'HOT_SHAFT_HOUSING', x: 640, y: 200, heatIntensity: 0.82, detectionRadius: 42, temperatureC: 109, active: true },
+        { id: 'l4_coupling_01', type: 'HOT_MECHANICAL_COUPLING', x: 360, y: 452, heatIntensity: 0.83, detectionRadius: 42, temperatureC: 103, active: true },
+        { id: 'l4_pipe_joint_01', type: 'HEATED_PIPE_JOINT', x: 920, y: 380, heatIntensity: 0.82, detectionRadius: 42, temperatureC: 99, active: true },
+        { id: 'l4_electrical_01', type: 'ELECTRICAL_EQUIPMENT', x: 1140, y: 480, heatIntensity: 0.86, detectionRadius: 44, temperatureC: 95, active: true },
+      ],
     },
     {
       id: 5, // [ESTABLISHED]
@@ -423,11 +494,21 @@ export const LEVEL_CONFIG = deepFreeze({
       difficulty: 'Hard', // [ESTABLISHED]
       description: 'Final hydroelectric chamber with restricted visibility, rapid repositioning, and maximum torque spikes.',
       environmentId: 'turbine_pit_sector_05', // [PROVISIONAL DEFAULT]
-      plannedHeatSourceCount: 6, // [PROVISIONAL DEFAULT]
-      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
+      environmentLayout: 'sector_05_maximum_torque', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 6, // [ESTABLISHED]
+      requiredMappingPercent: 100, // [ESTABLISHED]
       plannedTorqueIntensity: 1.0, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'tight_high_restriction_cone', // [PROVISIONAL DEFAULT]
       mappingObjective: 'Complete thermal mapping with multiple sources, restricted visibility, and strong backspin torque.', // [ESTABLISHED]
+      sources: [
+        // [PROVISIONAL DEFAULT] Level 5: 6 hidden thermal sources
+        { id: 'l5_bearing_01', type: 'OVERHEATED_BEARING', x: 640, y: 452, heatIntensity: 0.82, detectionRadius: 42, temperatureC: 124, active: true },
+        { id: 'l5_shaft_01', type: 'HOT_SHAFT_HOUSING', x: 640, y: 175, heatIntensity: 0.84, detectionRadius: 40, temperatureC: 115, active: true },
+        { id: 'l5_pipe_joint_01', type: 'HEATED_PIPE_JOINT', x: 260, y: 228, heatIntensity: 0.85, detectionRadius: 42, temperatureC: 106, active: true },
+        { id: 'l5_electrical_01', type: 'ELECTRICAL_EQUIPMENT', x: 130, y: 480, heatIntensity: 0.86, detectionRadius: 42, temperatureC: 97, active: true },
+        { id: 'l5_coupling_01', type: 'HOT_MECHANICAL_COUPLING', x: 980, y: 228, heatIntensity: 0.85, detectionRadius: 42, temperatureC: 111, active: true },
+        { id: 'l5_pipe_joint_02', type: 'HEATED_PIPE_JOINT', x: 1140, y: 480, heatIntensity: 0.86, detectionRadius: 42, temperatureC: 101, active: true },
+      ],
     },
   ],
 });
@@ -541,5 +622,8 @@ export const CONFIG = deepFreeze({
   PHYSICS: PHYSICS_CONFIG,
   COLLISION: COLLISION_CONFIG,
   HUD: HUD_CONFIG,
+  HAZARD: HAZARD_CONFIG,
+  AUDIO: AUDIO_CONFIG,
+  STORAGE: STORAGE_CONFIG,
 });
 

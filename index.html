@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="DYNAMO BOLOMETER - 2D hydroelectric turbine pit thermal simulation game.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="DYNAMO BOLOMETER - 2D hydroelectric turbine pit thermal mapping simulation game.">
+  <meta name="theme-color" content="#090d12">
   <title>DYNAMO BOLOMETER</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,10 +26,30 @@
   <main id="app-container" class="app-container is-hidden">
     <section class="viewport-frame" aria-label="Simulation Viewport">
       <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <div id="ui-overlay" class="ui-overlay is-hidden" role="dialog" aria-modal="true"></div>
+
+      <div id="touch-controls" class="touch-controls is-hidden" aria-label="Touch Controls">
+        <div class="touch-group touch-left">
+          <button class="touch-btn" data-key="KeyA">TECH ◀</button>
+          <button class="touch-btn" data-key="KeyD">TECH ▶</button>
+          <button class="touch-btn" data-key="KeyU">RAIL ◀</button>
+          <button class="touch-btn" data-key="KeyO">RAIL ▶</button>
+        </div>
+        <div class="touch-group touch-right">
+          <button class="touch-btn" data-key="KeyJ">AIM ↺</button>
+          <button class="touch-btn" data-key="KeyL">AIM ↻</button>
+          <button class="touch-btn" data-key="KeyQ">RPM −</button>
+          <button class="touch-btn" data-key="KeyE">RPM +</button>
+          <button class="touch-btn touch-primary" data-key="Space">SCAN</button>
+          <button class="touch-btn touch-warn" data-key="KeyR">STAB</button>
+          <button class="touch-btn" data-key="KeyM">MAP</button>
+          <button class="touch-btn" data-action="pause">II</button>
+        </div>
+      </div>
     </section>
   </main>
 
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
-

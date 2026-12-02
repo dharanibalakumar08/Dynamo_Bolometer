@@ -166,6 +166,24 @@ export class InputManager {
   }
 
   /**
+   * Sets or clears a virtual key state (used by mobile touch controls).
+   * @param {string} code
+   * @param {boolean} isDown
+   */
+  setVirtualKey(code, isDown) {
+    if (typeof code !== 'string' || !code.length) return;
+    if (isDown) {
+      if (!this._keysDown.has(code)) {
+        this._keysPressed.add(code);
+      }
+      this._keysDown.add(code);
+    } else if (this._keysDown.has(code)) {
+      this._keysDown.delete(code);
+      this._keysReleased.add(code);
+    }
+  }
+
+  /**
    * Clears all tracked keyboard states to prevent stuck keys.
    */
   clearKeys() {

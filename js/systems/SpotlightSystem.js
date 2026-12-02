@@ -95,6 +95,22 @@ export class SpotlightSystem {
   }
 
   /**
+   * Configures spotlight optical parameters for the active level.
+   * @param {{ coneAngleRad?: number, maxRange?: number, ambientDarkness?: number }} [profile]
+   */
+  setProfile(profile = {}) {
+    if (typeof profile.coneAngleRad === 'number' && Number.isFinite(profile.coneAngleRad) && profile.coneAngleRad > 0) {
+      this.coneAngleRad = profile.coneAngleRad;
+    }
+    if (typeof profile.maxRange === 'number' && Number.isFinite(profile.maxRange) && profile.maxRange > 0) {
+      this.maxRange = profile.maxRange;
+    }
+    if (typeof profile.ambientDarkness === 'number' && Number.isFinite(profile.ambientDarkness)) {
+      this.ambientDarkness = clamp01(profile.ambientDarkness, this.ambientDarkness);
+    }
+  }
+
+  /**
    * Returns current spotlight cone geometry and origin.
    */
   getConeState() {

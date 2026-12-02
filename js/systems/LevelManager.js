@@ -45,6 +45,21 @@ export class LevelManager {
   }
 
   /**
+   * Restores unlocked and completed levels from persistent SaveSystem data.
+   * @param {{ unlockedLevels?: number[], completedLevels?: number[], campaignCompleted?: boolean }} saved
+   */
+  restoreSavedProgress(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    const unlocked = Array.isArray(saved.unlockedLevels) && saved.unlockedLevels.length > 0
+      ? saved.unlockedLevels
+      : [LEVEL_CONFIG.initialUnlockedLevelId];
+    this._unlockedLevels = new Set(unlocked);
+    this._unlockedLevels.add(LEVEL_CONFIG.initialUnlockedLevelId);
+    this._completedLevels = new Set(Array.isArray(saved.completedLevels) ? saved.completedLevels : []);
+    this._campaignCompleted = Boolean(saved.campaignCompleted);
+  }
+
+  /**
    * Initializes the campaign and starts Level 1.
    */
   initialize() {

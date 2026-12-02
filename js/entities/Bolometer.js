@@ -75,6 +75,7 @@ export class Bolometer {
     const rawOrientation = finiteOrFallback(options.orientation, BOLOMETER_CONFIG.initialOrientationRad);
     this._initialOrientation = Math.min(Math.max(rawOrientation, this.minOrientation), this.maxOrientation);
     this.orientation = this._initialOrientation;
+    this.torqueDisturbanceRad = 0;
     this.rotationSpeed = positiveOrFallback(options.rotationSpeed, BOLOMETER_CONFIG.rotationSpeedRadPerSec);
     this.maxDeltaTime = positiveOrFallback(options.maxDeltaTime, BOLOMETER_CONFIG.maxDeltaTime);
     this.angularVelocity = 0;
@@ -234,6 +235,7 @@ export class Bolometer {
   reset() {
     this.x = this._initialX;
     this.orientation = this._initialOrientation;
+    this.torqueDisturbanceRad = 0;
     this.angularVelocity = 0;
     this.repositionVelocity = 0;
     this._repositionInput = 0;
@@ -242,11 +244,19 @@ export class Bolometer {
   }
 
   /**
-   * Returns the current sensor orientation in radians.
+   * Sets angular disturbance offset from Backspin TorqueSystem (radians).
+   * @param {number} rad
+   */
+  setTorqueDisturbance(rad) {
+    this.torqueDisturbanceRad = typeof rad === 'number' && Number.isFinite(rad) ? rad : 0;
+  }
+
+  /**
+   * Returns the current sensor orientation in radians (including active torque disturbance).
    * @returns {number}
    */
   getOrientation() {
-    return this.orientation;
+    return this.orientation + this.torqueDisturbanceRad;
   }
 
   /**
@@ -282,9 +292,10 @@ export class Bolometer {
    */
   getApertureCenter() {
     const dist = this.barrelLength * this.scale;
+    const effectiveAngle = this.getOrientation();
     return {
-      x: this.x + Math.cos(this.orientation) * dist,
-      y: this.y + Math.sin(this.orientation) * dist,
+      x: this.x + Math.cos(effectiveAngle) * dist,
+      y: this.y + Math.sin(effectiveAngle) * dist,
     };
   }
 
@@ -513,7 +524,7 @@ export class Bolometer {
     const apR = this.apertureRadius;
 
     ctx.save();
-    ctx.rotate(this.orientation);
+    ctx.rotate(this.getOrientation());
 
     // Rear cylindrical housing with cooling fins
     ctx.fillStyle = this._resources.barrelGrad;

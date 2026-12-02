@@ -170,10 +170,20 @@ export class GameHUD {
     data.scanningAndMapping.remainingSources = Math.max(0, Math.round(safeFinite(s.mappingSystem?.getRemainingCount?.(), 0)));
     data.scanningAndMapping.mappingProgress = Math.min(100, Math.max(0, safeFinite(s.mappingSystem?.getMappingProgress?.(), 0)));
 
-    // 7. Torque (Phase 26 placeholder — never invented)
-    data.torque.status = 'NOT ACTIVE';
-    data.torque.magnitude = 'N/A';
-    data.torque.warningState = 'AWAITING PHASE 26';
+    // 7. Torque (Phases 26-27 live telemetry)
+    const tState = typeof s.torqueSystem?.getState === 'function' ? s.torqueSystem.getState() : null;
+    if (tState && tState.enabled) {
+      const val = Math.round(safeFinite(tState.torque, 0));
+      data.torque.status = tState.isStabilizing ? 'STABILIZING' : tState.warningLevel;
+      data.torque.magnitude = `${val}%`;
+      data.torque.warningState = tState.isSpiking ? 'TORQUE SPIKE [R]' : (tState.warningLevel === 'NOMINAL' ? 'STABLE' : 'HOLD [R] / LOWER RPM');
+      data.torque.rawTorque = val;
+    } else {
+      data.torque.status = 'NOT ACTIVE';
+      data.torque.magnitude = 'N/A';
+      data.torque.warningState = 'DISABLED';
+      data.torque.rawTorque = 0;
+    }
   }
 
   /** @param {boolean} visible */
@@ -262,16 +272,17 @@ export class GameHUD {
     ctx.fillText(`DRIVE: ${d.bolometer.operatingState}`, 702, ty + 40);
 
     // 4. Torque Monitoring Panel
-    this._drawPanel(ctx, 1044, ty, 222, th, c.panelBorder);
+    const torqueColor = d.torque.status === 'CRITICAL'
+      ? c.red
+      : (d.torque.status === 'WARNING' ? c.amber : c.cyan);
+    this._drawPanel(ctx, 1044, ty, 222, th, torqueColor);
     ctx.fillStyle = c.textMuted;
     ctx.font = HUD_CONFIG.fonts.label;
-    ctx.fillText('BACKSPIN TORQUE', 1054, ty + 8);
-    ctx.fillStyle = c.amber;
+    ctx.fillText(`BACKSPIN TORQUE  |  ${d.torque.magnitude}`, 1054, ty + 8);
+    ctx.fillStyle = torqueColor;
     ctx.font = HUD_CONFIG.fonts.value;
-    ctx.fillText(d.torque.status, 1054, ty + 23);
-    ctx.fillStyle = c.textMuted;
-    ctx.font = HUD_CONFIG.fonts.label;
-    ctx.fillText(`${d.torque.warningState} (${d.torque.magnitude})`, 1054, ty + 40);
+    ctx.fillText(d.torque.status, 1054, ty + 22);
+    this._drawProgressBar(ctx, 1054, ty + 40, 202, 10, (d.torque.rawTorque || 0) / 100, torqueColor);
 
     // --- BOTTOM STRIP ---
     // 5. Spotlight & Thermal Detection Panel
