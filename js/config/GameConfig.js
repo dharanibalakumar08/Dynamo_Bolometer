@@ -193,6 +193,57 @@ export const THERMAL_CONFIG = deepFreeze({
   signalThreshold: 0.35, // [PROVISIONAL DEFAULT] Minimum normalized signal to register
   mappingLockDurationSec: 1.5, // [PROVISIONAL DEFAULT] Hold time to confirm mapping
   heatDecayRate: 0.25, // [PROVISIONAL DEFAULT]
+  defaultDebugVisible: false, // [ESTABLISHED] Sources must remain hidden during normal gameplay
+  sourceTypes: {
+    OVERHEATED_BEARING: 'OVERHEATED_BEARING',
+    HOT_SHAFT_HOUSING: 'HOT_SHAFT_HOUSING',
+    HEATED_PIPE_JOINT: 'HEATED_PIPE_JOINT',
+    ELECTRICAL_EQUIPMENT: 'ELECTRICAL_EQUIPMENT',
+    HOT_MECHANICAL_COUPLING: 'HOT_MECHANICAL_COUPLING',
+  },
+  defaultTestSources: [
+    // [PROVISIONAL DEFAULT] Controlled Phase 18 chamber test layout anchored to industrial structures
+    {
+      id: 'src_bearing_01',
+      type: 'OVERHEATED_BEARING',
+      x: 640,
+      y: 452,
+      heatIntensity: 0.85,
+      detectionRadius: 48,
+      temperatureC: 112,
+      active: true,
+    },
+    {
+      id: 'src_pipe_joint_01',
+      type: 'HEATED_PIPE_JOINT',
+      x: 404,
+      y: 162,
+      heatIntensity: 0.72,
+      detectionRadius: 42,
+      temperatureC: 94,
+      active: true,
+    },
+    {
+      id: 'src_shaft_01',
+      type: 'HOT_SHAFT_HOUSING',
+      x: 640,
+      y: 260,
+      heatIntensity: 0.78,
+      detectionRadius: 44,
+      temperatureC: 102,
+      active: true,
+    },
+    {
+      id: 'src_electrical_01',
+      type: 'ELECTRICAL_EQUIPMENT',
+      x: 91,
+      y: 505,
+      heatIntensity: 0.65,
+      detectionRadius: 40,
+      temperatureC: 84,
+      active: true,
+    },
+  ],
 });
 
 /**

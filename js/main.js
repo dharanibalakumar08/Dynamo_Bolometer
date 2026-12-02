@@ -4,7 +4,7 @@
  * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG, COLLISION_CONFIG, BOLOMETER_CONFIG, SPOTLIGHT_CONFIG } from './config/GameConfig.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG, COLLISION_CONFIG, BOLOMETER_CONFIG, SPOTLIGHT_CONFIG, THERMAL_CONFIG } from './config/GameConfig.js';
 import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
@@ -17,11 +17,12 @@ import { PhysicsSystem } from './systems/PhysicsSystem.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 import { SpotlightSystem } from './systems/SpotlightSystem.js';
 import { BolometerDriveSystem } from './systems/BolometerDriveSystem.js';
+import { ThermalSourceManager } from './systems/ThermalSourceManager.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 17,
-  version: '0.17.0',
+  phase: 18,
+  version: '0.18.0',
 });
 
 export const gameState = new GameState({
@@ -38,6 +39,7 @@ let physicsSystem = null;
 let collisionSystem = null;
 let spotlightSystem = null;
 let bolometerDriveSystem = null;
+let thermalSourceManager = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -117,6 +119,14 @@ export function getSpotlightSystem() {
  */
 export function getBolometerDriveSystem() {
   return bolometerDriveSystem;
+}
+
+/**
+ * Returns the active ThermalSourceManager instance, if initialized.
+ * @returns {ThermalSourceManager|null}
+ */
+export function getThermalSourceManager() {
+  return thermalSourceManager;
 }
 
 /**
@@ -221,7 +231,7 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (stateManager.isRunning()) {
@@ -230,12 +240,14 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeFlywheel.update(timing.deltaTime, getFlywheelThrottleInput(activeInput));
       activeBolometer.update(timing.deltaTime, getSensorAimInput(activeInput), getSensorRepositionInput(activeInput));
       activeDrive.update(timing.deltaTime);
+      activeThermalSources.update(timing.deltaTime);
       activeSpotlight.update(timing.deltaTime);
     }
     activeEnvironment.render(ctx);
     activeFlywheel.render(ctx);
     activeBolometer.render(ctx);
     activeTechnician.render(ctx);
+    activeThermalSources.render(ctx);
     activeLighting.render(ctx, timing.elapsedGameTime);
     activeSpotlight.render(ctx);
     activeInput.update();
@@ -322,6 +334,10 @@ async function initializeApplication() {
       solid: true,
     });
     bolometerDriveSystem = new BolometerDriveSystem(flywheel, bolometer, BOLOMETER_CONFIG.drive);
+    thermalSourceManager = new ThermalSourceManager({
+      sources: THERMAL_CONFIG.defaultTestSources,
+      debugVisible: THERMAL_CONFIG.defaultDebugVisible,
+    });
     spotlightSystem = new SpotlightSystem(bolometer, {
       enabled: SPOTLIGHT_CONFIG.enabled,
       maxRange: SPOTLIGHT_CONFIG.maxRange,
@@ -332,7 +348,7 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager);
     gameState.initialize();
     await delay(160);
 
