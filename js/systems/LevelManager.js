@@ -119,6 +119,7 @@ export class LevelManager {
     s.bolometer?.reset?.();
     s.bolometerDriveSystem?.syncImmediate?.();
     s.spotlightSystem?.syncFromBolometer?.();
+    s.levelEnvironmentManager?.applyLevel?.(levelConfig);
 
     s.thermalSourceManager.reset(levelSources);
     s.thermalDetectionSystem.reset();

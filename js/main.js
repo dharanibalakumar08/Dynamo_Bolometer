@@ -23,11 +23,12 @@ import { ThermalScanningSystem } from './systems/ThermalScanningSystem.js';
 import { ThermalMappingSystem } from './systems/ThermalMappingSystem.js';
 import { GameHUD } from './systems/GameHUD.js';
 import { LevelManager } from './systems/LevelManager.js';
+import { LevelEnvironmentManager } from './systems/LevelEnvironmentManager.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 23,
-  version: '0.23.0',
+  phase: 24,
+  version: '0.24.0',
 });
 
 export const gameState = new GameState({
@@ -50,6 +51,7 @@ let thermalScanningSystem = null;
 let thermalMappingSystem = null;
 let gameHUD = null;
 let levelManager = null;
+let levelEnvironmentManager = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -442,6 +444,7 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
+    levelEnvironmentManager = new LevelEnvironmentManager(environment, environmentLighting);
     levelManager = new LevelManager({
       thermalSourceManager,
       thermalDetectionSystem,
@@ -451,6 +454,7 @@ async function initializeApplication() {
       bolometer,
       bolometerDriveSystem,
       spotlightSystem,
+      levelEnvironmentManager,
     });
     levelManager.initialize();
 

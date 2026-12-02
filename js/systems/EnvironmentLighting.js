@@ -14,7 +14,18 @@ export class EnvironmentLighting {
     const bounds = ENVIRONMENT_CONFIG.chamberBounds;
     this.width = options.width ?? bounds.width;
     this.height = options.height ?? bounds.height;
+    this.ambientIntensity = options.ambientIntensity ?? 1.0;
     this._resources = null;
+  }
+
+  /**
+   * Configures environmental lighting profile for the active level.
+   * @param {{ ambientIntensity?: number }} [profile]
+   */
+  setProfile(profile = {}) {
+    if (typeof profile.ambientIntensity === 'number' && Number.isFinite(profile.ambientIntensity)) {
+      this.ambientIntensity = Math.min(1.5, Math.max(0.4, profile.ambientIntensity));
+    }
   }
 
   /**
@@ -195,7 +206,7 @@ export class EnvironmentLighting {
     const h = this.height;
 
     // Gentle ambient pulse for maintenance indicators (non-gameplay, static placement)
-    const subtlePulse = 0.92 + 0.08 * Math.sin(elapsedTime * 1.6);
+    const subtlePulse = (0.92 + 0.08 * Math.sin(elapsedTime * 1.6)) * this.ambientIntensity;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';

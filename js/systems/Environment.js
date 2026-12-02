@@ -33,7 +33,31 @@ export class Environment {
     const bounds = ENVIRONMENT_CONFIG.chamberBounds;
     this.width = options.width ?? bounds.width;
     this.height = options.height ?? bounds.height;
+    this.layoutId = options.layoutId ?? 'sector_01_calm';
+    this.sectorLabel = options.sectorLabel ?? 'SECTOR 01 // GUIDED STARTER PIT';
+    this.unitLabel = options.unitLabel ?? 'HYDRO-CHAMBER UNIT 01';
     this._cachedGradients = null;
+  }
+
+  /**
+   * Configures the environment layout for the active level.
+   * @param {{ layoutId?: string, sectorLabel?: string, unitLabel?: string }} config
+   */
+  setLayout(config = {}) {
+    if (typeof config.layoutId === 'string') {
+      this.layoutId = config.layoutId;
+    }
+    if (typeof config.sectorLabel === 'string') {
+      this.sectorLabel = config.sectorLabel;
+    }
+    if (typeof config.unitLabel === 'string') {
+      this.unitLabel = config.unitLabel;
+    }
+  }
+
+  /** @returns {string} */
+  getLayoutId() {
+    return this.layoutId;
   }
 
   /**
@@ -121,12 +145,15 @@ export class Environment {
     }
     ctx.stroke();
 
-    // Recessed central turbine bay
+    // Recessed central turbine bay (narrower in calm starter Sector 01, wider in Sector 02+)
+    const isCalmStarter = this.layoutId === 'sector_01_calm';
+    const bayX = isCalmStarter ? 340 : 220;
+    const bayW = isCalmStarter ? 600 : 840;
     ctx.fillStyle = this._cachedGradients.pitRecessGrad;
-    ctx.fillRect(280, 110, 720, 538);
+    ctx.fillRect(bayX, 110, bayW, 538);
     ctx.strokeStyle = PALETTE.steelDark;
     ctx.lineWidth = 2;
-    ctx.strokeRect(280, 110, 720, 538);
+    ctx.strokeRect(bayX, 110, bayW, 538);
 
     // Outer thick concrete retaining walls (left & right boundaries)
     ctx.fillStyle = PALETTE.concreteMid;
@@ -326,9 +353,12 @@ export class Environment {
       ctx.fill();
     }
 
-    // Flanking auxiliary pump/governor housings (static environmental equipment)
+    // Flanking auxiliary pump/governor housings (expanded in Sector 02+)
     this._drawAuxEquipmentUnit(ctx, 136, 540, 108, 108);
     this._drawAuxEquipmentUnit(ctx, 1036, 540, 108, 108);
+    if (this.layoutId !== 'sector_01_calm') {
+      this._drawAuxEquipmentUnit(ctx, 1030, 316, 86, 80);
+    }
   }
 
   /**
@@ -360,16 +390,22 @@ export class Environment {
    * @param {CanvasRenderingContext2D} ctx
    */
   _drawWalkwaysAndLadders(ctx) {
-    // Upper-left catwalk
+    if (this.layoutId === 'sector_01_calm') {
+      // Calm starter chamber: streamlined left inspection walkway and single access ladder
+      this._drawPlatform(ctx, 44, 228, 256, 16, true);
+      this._drawPlatform(ctx, 44, 396, 220, 16, true);
+      this._drawLadder(ctx, 64, 228, 168);
+      this._drawLadder(ctx, 212, 396, 252);
+      return;
+    }
+
+    // Expanded chamber (Level 2+): dual upper & mid-level catwalks with ladders on both sides
     this._drawPlatform(ctx, 44, 228, 300, 16, true);
-    // Upper-right catwalk
     this._drawPlatform(ctx, 936, 228, 300, 16, true);
 
-    // Mid-level left & right maintenance platforms
     this._drawPlatform(ctx, 44, 396, 240, 16, true);
     this._drawPlatform(ctx, 996, 396, 240, 16, true);
 
-    // Static industrial access ladders
     this._drawLadder(ctx, 64, 228, 168);
     this._drawLadder(ctx, 212, 396, 252);
     this._drawLadder(ctx, 1184, 228, 168);
@@ -505,10 +541,10 @@ export class Environment {
     ctx.font = 'bold 12px Consolas, "Courier New", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText('SECTOR // TURBINE PIT', 62, 118);
+    ctx.fillText(this.sectorLabel, 62, 118);
 
     ctx.textAlign = 'right';
-    ctx.fillText('HYDRO-CHAMBER UNIT 01', this.width - 62, 118);
+    ctx.fillText(this.unitLabel, this.width - 62, 118);
   }
 
   _drawHorizontalPipe(ctx, x, y, w, diameter) {

@@ -313,11 +313,35 @@ export const LEVEL_CONFIG = deepFreeze({
       difficulty: 'Easy', // [ESTABLISHED]
       description: 'Calm hydroelectric turbine pit introduction to flywheel-coil bolometer aiming and basic thermal mapping.',
       environmentId: 'turbine_pit_sector_01', // [PROVISIONAL DEFAULT]
-      plannedHeatSourceCount: 2, // [PROVISIONAL DEFAULT]
-      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
+      environmentLayout: 'sector_01_calm', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 2, // [ESTABLISHED]
+      requiredMappingPercent: 100, // [ESTABLISHED]
       plannedTorqueIntensity: 0.15, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'wide_calm_cone', // [PROVISIONAL DEFAULT]
       mappingObjective: 'Learn to operate the flywheel-coil bolometer and map hidden heat sources in a calm turbine pit.', // [ESTABLISHED]
+      sources: [
+        // [PROVISIONAL DEFAULT] Level 1: 2 accessible hidden thermal sources
+        {
+          id: 'l1_bearing_01',
+          type: 'OVERHEATED_BEARING',
+          x: 640,
+          y: 452,
+          heatIntensity: 0.90,
+          detectionRadius: 48,
+          temperatureC: 108,
+          active: true,
+        },
+        {
+          id: 'l1_pipe_joint_01',
+          type: 'HEATED_PIPE_JOINT',
+          x: 404,
+          y: 162,
+          heatIntensity: 0.85,
+          detectionRadius: 44,
+          temperatureC: 92,
+          active: true,
+        },
+      ],
     },
     {
       id: 2, // [ESTABLISHED]
@@ -326,11 +350,45 @@ export const LEVEL_CONFIG = deepFreeze({
       difficulty: 'Easy', // [ESTABLISHED]
       description: 'Expanded turbine chamber inspection requiring independent sensor aiming and repositioning.',
       environmentId: 'turbine_pit_sector_02', // [PROVISIONAL DEFAULT]
-      plannedHeatSourceCount: 3, // [PROVISIONAL DEFAULT]
-      requiredMappingPercent: 100, // [PROVISIONAL DEFAULT]
+      environmentLayout: 'sector_02_expanded', // [PROVISIONAL DEFAULT]
+      plannedHeatSourceCount: 3, // [ESTABLISHED]
+      requiredMappingPercent: 100, // [ESTABLISHED]
       plannedTorqueIntensity: 0.25, // [PROVISIONAL DEFAULT]
       spotlightRestrictions: 'standard_rotating_cone', // [PROVISIONAL DEFAULT]
       mappingObjective: 'Detect and map additional heat sources while independently aiming and repositioning the sensor.', // [ESTABLISHED]
+      sources: [
+        // [PROVISIONAL DEFAULT] Level 2: 3 hidden thermal sources across varied distances and angles
+        {
+          id: 'l2_bearing_01',
+          type: 'OVERHEATED_BEARING',
+          x: 640,
+          y: 452,
+          heatIntensity: 0.85,
+          detectionRadius: 46,
+          temperatureC: 114,
+          active: true,
+        },
+        {
+          id: 'l2_shaft_01',
+          type: 'HOT_SHAFT_HOUSING',
+          x: 640,
+          y: 260,
+          heatIntensity: 0.82,
+          detectionRadius: 44,
+          temperatureC: 104,
+          active: true,
+        },
+        {
+          id: 'l2_electrical_01',
+          type: 'ELECTRICAL_EQUIPMENT',
+          x: 240,
+          y: 396,
+          heatIntensity: 0.84,
+          detectionRadius: 44,
+          temperatureC: 96,
+          active: true,
+        },
+      ],
     },
     {
       id: 3, // [ESTABLISHED]
