@@ -253,6 +253,22 @@ export const PHYSICS_CONFIG = deepFreeze({
 });
 
 /**
+ * L. Static Environment Collision Configuration
+ * Bounds match Environment.js architectural structures; layer/mask rules are provisional defaults.
+ */
+export const COLLISION_CONFIG = deepFreeze({
+  technicianLayer: 'technician', // [PROVISIONAL DEFAULT]
+  technicianMask: ['wall', 'machinery'], // [PROVISIONAL DEFAULT]
+  staticColliders: [
+    { id: 'wall_left', x: 0, y: 0, width: 44, height: 720, layer: 'wall', solid: true }, // [ESTABLISHED]
+    { id: 'wall_right', x: 1236, y: 0, width: 44, height: 720, layer: 'wall', solid: true }, // [ESTABLISHED]
+    { id: 'ceiling_header', x: 44, y: 0, width: 1192, height: 68, layer: 'wall', solid: true }, // [ESTABLISHED]
+    { id: 'aux_unit_left', x: 136, y: 540, width: 108, height: 108, layer: 'machinery', solid: true }, // [ESTABLISHED]
+    { id: 'aux_unit_right', x: 1036, y: 540, width: 108, height: 108, layer: 'machinery', solid: true }, // [ESTABLISHED]
+  ],
+});
+
+/**
  * Validates critical invariants required by the Master Rulebook.
  */
 function validateConfiguration() {
@@ -287,5 +303,6 @@ export const CONFIG = deepFreeze({
   TORQUE: TORQUE_CONFIG,
   LEVEL: LEVEL_CONFIG,
   PHYSICS: PHYSICS_CONFIG,
+  COLLISION: COLLISION_CONFIG,
 });
 

@@ -4,7 +4,7 @@
  * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG } from './config/GameConfig.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG, COLLISION_CONFIG } from './config/GameConfig.js';
 import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
@@ -12,11 +12,12 @@ import { Environment } from './systems/Environment.js';
 import { EnvironmentLighting } from './systems/EnvironmentLighting.js';
 import { Technician } from './entities/Technician.js';
 import { PhysicsSystem } from './systems/PhysicsSystem.js';
+import { CollisionSystem } from './systems/CollisionSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 9,
-  version: '0.9.0',
+  phase: 10,
+  version: '0.10.0',
 });
 
 export const gameState = new GameState({
@@ -28,6 +29,7 @@ let environment = null;
 let environmentLighting = null;
 let technician = null;
 let physicsSystem = null;
+let collisionSystem = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -67,6 +69,14 @@ export function getTechnician() {
  */
 export function getPhysicsSystem() {
   return physicsSystem;
+}
+
+/**
+ * Returns the active CollisionSystem instance, if initialized.
+ * @returns {CollisionSystem|null}
+ */
+export function getCollisionSystem() {
+  return collisionSystem;
 }
 
 /**
@@ -138,11 +148,12 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activePhysics) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activePhysics, activeCollision) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (stateManager.isRunning()) {
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
+      activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
     }
     activeEnvironment.render(ctx);
     activeTechnician.render(ctx);
@@ -205,7 +216,16 @@ async function initializeApplication() {
       visible: true,
     });
     physicsSystem = new PhysicsSystem(technician, PHYSICS_CONFIG);
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, physicsSystem);
+    collisionSystem = new CollisionSystem();
+    for (const collider of COLLISION_CONFIG.staticColliders) {
+      collisionSystem.registerStatic(collider);
+    }
+    collisionSystem.registerEntity('technician', technician, {
+      layer: COLLISION_CONFIG.technicianLayer,
+      mask: COLLISION_CONFIG.technicianMask,
+      solid: true,
+    });
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, physicsSystem, collisionSystem);
     gameState.initialize();
     await delay(160);
 
