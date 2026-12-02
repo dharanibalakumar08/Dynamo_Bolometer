@@ -83,6 +83,7 @@ export const INPUT_CONFIG = deepFreeze({
     sensorRepositionRight: ['KeyO'],
     thermalScan: ['Space'],
     thermalMapToggle: ['KeyM'],
+    hudToggle: ['KeyH'],
     spotlightToggle: ['KeyT'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -397,6 +398,38 @@ export const COLLISION_CONFIG = deepFreeze({
 });
 
 /**
+ * M. Gameplay HUD Configuration (provisional layout & styling placeholders)
+ */
+export const HUD_CONFIG = deepFreeze({
+  defaultVisible: true, // [PROVISIONAL DEFAULT]
+  padding: 14, // [PROVISIONAL DEFAULT]
+  panelGap: 10, // [PROVISIONAL DEFAULT]
+  topBarY: 8, // [PROVISIONAL DEFAULT]
+  topBarHeight: 58, // [PROVISIONAL DEFAULT]
+  bottomBarY: 652, // [PROVISIONAL DEFAULT]
+  bottomBarHeight: 60, // [PROVISIONAL DEFAULT]
+  rpmGaugeRadius: 19, // [PROVISIONAL DEFAULT]
+  fonts: {
+    // [PROVISIONAL DEFAULT]
+    title: 'bold 12px Consolas, "Courier New", monospace',
+    label: '10px Consolas, "Courier New", monospace',
+    value: 'bold 12px Consolas, "Courier New", monospace',
+  },
+  colors: {
+    // [PROVISIONAL DEFAULT]
+    panelBg: 'rgba(9, 14, 21, 0.88)',
+    panelBorder: '#33465c',
+    divider: '#1e293b',
+    textPrimary: '#e2e8f0',
+    textMuted: '#8b9bb0',
+    cyan: '#38bdf8',
+    amber: '#f59e0b',
+    red: '#ef4444',
+    trackBg: '#0b1118',
+  },
+});
+
+/**
  * Validates critical invariants required by the Master Rulebook.
  */
 function validateConfiguration() {
@@ -432,5 +465,6 @@ export const CONFIG = deepFreeze({
   LEVEL: LEVEL_CONFIG,
   PHYSICS: PHYSICS_CONFIG,
   COLLISION: COLLISION_CONFIG,
+  HUD: HUD_CONFIG,
 });
 

@@ -4,7 +4,7 @@
  * centralized configuration, GameState lifecycle, Canvas Renderer, and InputManager.
  */
 
-import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG, COLLISION_CONFIG, BOLOMETER_CONFIG, SPOTLIGHT_CONFIG, THERMAL_CONFIG } from './config/GameConfig.js';
+import { GAME_CONFIG, RENDER_CONFIG, INPUT_CONFIG, ENVIRONMENT_CONFIG, PHYSICS_CONFIG, COLLISION_CONFIG, BOLOMETER_CONFIG, SPOTLIGHT_CONFIG, THERMAL_CONFIG, HUD_CONFIG } from './config/GameConfig.js';
 import { Renderer } from './systems/Renderer.js';
 import { GameState, GAME_STATES } from './systems/GameState.js';
 import { InputManager } from './systems/InputManager.js';
@@ -21,11 +21,12 @@ import { ThermalSourceManager } from './systems/ThermalSourceManager.js';
 import { ThermalDetectionSystem } from './systems/ThermalDetectionSystem.js';
 import { ThermalScanningSystem } from './systems/ThermalScanningSystem.js';
 import { ThermalMappingSystem } from './systems/ThermalMappingSystem.js';
+import { GameHUD } from './systems/GameHUD.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 21,
-  version: '0.21.0',
+  phase: 22,
+  version: '0.22.0',
 });
 
 export const gameState = new GameState({
@@ -46,6 +47,7 @@ let thermalSourceManager = null;
 let thermalDetectionSystem = null;
 let thermalScanningSystem = null;
 let thermalMappingSystem = null;
+let gameHUD = null;
 
 /**
  * Returns the active centralized GameState instance.
@@ -160,6 +162,14 @@ export function getThermalMappingSystem() {
 }
 
 /**
+ * Returns the active GameHUD instance, if initialized.
+ * @returns {GameHUD|null}
+ */
+export function getGameHUD() {
+  return gameHUD;
+}
+
+/**
  * Reads horizontal movement direction (-1, 0, 1) from configurable GameConfig bindings.
  * @param {InputManager} activeInput
  * @returns {number}
@@ -222,6 +232,15 @@ function isThermalMapTogglePressed(activeInput) {
 }
 
 /**
+ * Returns true on the frame the player presses the HUD toggle key (H).
+ * @param {InputManager} activeInput
+ * @returns {boolean}
+ */
+function isHudTogglePressed(activeInput) {
+  return INPUT_CONFIG.keyBindings.hudToggle.some((code) => activeInput.isKeyPressed(code));
+}
+
+/**
  * Updates the loading screen progress bar and status message.
  * @param {HTMLElement} barElement
  * @param {HTMLElement} statusElement
@@ -279,11 +298,14 @@ function delay(ms) {
  * @param {GameState} stateManager
  * @param {InputManager} activeInput
  */
-function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning, activeMapping) {
+function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironment, activeLighting, activeTechnician, activeFlywheel, activeBolometer, activePhysics, activeCollision, activeDrive, activeSpotlight, activeThermalSources, activeDetection, activeScanning, activeMapping, activeHUD) {
   activeRenderer.setRenderCallback((ctx) => {
     const timing = stateManager.updateTiming(performance.now());
     if (isThermalMapTogglePressed(activeInput)) {
       activeMapping.toggle();
+    }
+    if (isHudTogglePressed(activeInput)) {
+      activeHUD.toggle();
     }
     if (stateManager.isRunning()) {
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
@@ -297,6 +319,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
       activeMapping.update(timing.deltaTime);
       activeSpotlight.update(timing.deltaTime);
     }
+    activeHUD.update(timing.deltaTime);
     activeEnvironment.render(ctx);
     activeFlywheel.render(ctx);
     activeBolometer.render(ctx);
@@ -306,6 +329,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
     activeSpotlight.render(ctx);
     activeScanning.render(ctx, activeBolometer);
     activeMapping.render(ctx);
+    activeHUD.render(ctx);
     activeInput.update();
   });
 
@@ -407,7 +431,17 @@ async function initializeApplication() {
       width: ENVIRONMENT_CONFIG.chamberBounds.width,
       height: ENVIRONMENT_CONFIG.chamberBounds.height,
     });
-    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem, thermalMappingSystem);
+    gameHUD = new GameHUD({
+      gameState,
+      flywheel,
+      bolometer,
+      driveSystem: bolometerDriveSystem,
+      spotlightSystem,
+      detectionSystem: thermalDetectionSystem,
+      scanningSystem: thermalScanningSystem,
+      mappingSystem: thermalMappingSystem,
+    }, HUD_CONFIG);
+    bindSystems(renderer, gameState, inputManager, environment, environmentLighting, technician, flywheel, bolometer, physicsSystem, collisionSystem, bolometerDriveSystem, spotlightSystem, thermalSourceManager, thermalDetectionSystem, thermalScanningSystem, thermalMappingSystem, gameHUD);
     gameState.initialize();
     await delay(160);
 
