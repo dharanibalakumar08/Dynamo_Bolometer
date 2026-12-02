@@ -194,6 +194,15 @@ export const THERMAL_CONFIG = deepFreeze({
   mappingLockDurationSec: 1.5, // [PROVISIONAL DEFAULT] Hold time to confirm mapping
   heatDecayRate: 0.25, // [PROVISIONAL DEFAULT]
   defaultDebugVisible: false, // [ESTABLISHED] Sources must remain hidden during normal gameplay
+  detection: {
+    maxDetectionRange: 640, // [PROVISIONAL DEFAULT] Maximum sensor detection range in px
+    sensorFovRad: Math.PI / 5, // [PROVISIONAL DEFAULT] 36 deg sensor field of view
+    minSignalThreshold: 0.12, // [PROVISIONAL DEFAULT] Minimum normalized signal to register detection
+    minPowerFactor: 0, // [PROVISIONAL DEFAULT] Unpowered bolometer power factor
+    insufficientDriveScale: 0.45, // [PROVISIONAL DEFAULT] Signal attenuation under INSUFFICIENT_DRIVE
+    signalSmoothingRate: 10.0, // [PROVISIONAL DEFAULT] Signal smoothing rate (1/s)
+    maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] Integration step clamp in seconds
+  },
   sourceTypes: {
     OVERHEATED_BEARING: 'OVERHEATED_BEARING',
     HOT_SHAFT_HOUSING: 'HOT_SHAFT_HOUSING',
