@@ -17,8 +17,8 @@ import { CollisionSystem } from './systems/CollisionSystem.js';
 
 const APP_INFO = Object.freeze({
   name: GAME_CONFIG.name,
-  phase: 11,
-  version: '0.11.0',
+  phase: 12,
+  version: '0.12.0',
 });
 
 export const gameState = new GameState({
@@ -101,6 +101,17 @@ function getHorizontalMoveInput(activeInput) {
 }
 
 /**
+ * Reads flywheel throttle input (-1, 0, 1) from configurable GameConfig bindings.
+ * @param {InputManager} activeInput
+ * @returns {number}
+ */
+function getFlywheelThrottleInput(activeInput) {
+  const accelPressed = INPUT_CONFIG.keyBindings.flywheelAccelerate.some((code) => activeInput.isKeyDown(code));
+  const decelPressed = INPUT_CONFIG.keyBindings.flywheelDecelerate.some((code) => activeInput.isKeyDown(code));
+  return (accelPressed ? 1 : 0) - (decelPressed ? 1 : 0);
+}
+
+/**
  * Updates the loading screen progress bar and status message.
  * @param {HTMLElement} barElement
  * @param {HTMLElement} statusElement
@@ -164,6 +175,7 @@ function bindSystems(activeRenderer, stateManager, activeInput, activeEnvironmen
     if (stateManager.isRunning()) {
       activePhysics.update(timing.deltaTime, getHorizontalMoveInput(activeInput));
       activeCollision.resolveEntityStaticCollisions('technician', activePhysics);
+      activeFlywheel.update(timing.deltaTime, getFlywheelThrottleInput(activeInput));
     }
     activeEnvironment.render(ctx);
     activeFlywheel.render(ctx);

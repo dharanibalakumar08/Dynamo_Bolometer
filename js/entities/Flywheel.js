@@ -1,9 +1,15 @@
 /**
- * DYNAMO BOLOMETER - Industrial Flywheel Assembly Entity (Phase 11)
- * Static 2D heavy industrial flywheel assembly with machined outer/inner rims,
- * radial spokes, central hub & shaft, bearing housing, mounting brackets, and base.
- * Note: Flywheel physics and rotation are NOT implemented in Phase 11.
+ * DYNAMO BOLOMETER - Industrial Flywheel Assembly Entity (Phase 12)
+ * Combines the 2D industrial flywheel assembly with SI-unit rotational physics
+ * (radians, rad/s, rad/s^2, inertia, friction, and derived RPM).
+ * Note: Backspin torque spikes are NOT implemented in Phase 12.
  */
+
+import { FLYWHEEL_CONFIG } from '../config/GameConfig.js';
+
+const TWO_PI = Math.PI * 2;
+const RAD_TO_RPM = 60 / TWO_PI;
+const RPM_TO_RAD = TWO_PI / 60;
 
 const PALETTE = Object.freeze({
   outline: '#090d12',
@@ -18,6 +24,19 @@ const PALETTE = Object.freeze({
   bolt: '#cbd5e1',
 });
 
+function positiveOrFallback(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function nonNegativeOrFallback(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+function normalizeAngle(angle) {
+  const mod = angle % TWO_PI;
+  return mod < 0 ? mod + TWO_PI : mod;
+}
+
 export class Flywheel {
   /**
    * @param {{
@@ -26,7 +45,16 @@ export class Flywheel {
    *   outerRadius?: number,
    *   spokeCount?: number,
    *   floorY?: number,
-   *   visible?: boolean
+   *   visible?: boolean,
+   *   initialRPM?: number,
+   *   minRPM?: number,
+   *   maxRPM?: number,
+   *   initialAngle?: number,
+   *   angularAcceleration?: number,
+   *   rotationalInertia?: number,
+   *   rotationalFriction?: number,
+   *   brakeDeceleration?: number,
+   *   maxDeltaTime?: number
    * }} [options]
    */
   constructor(options = {}) {
@@ -38,8 +66,119 @@ export class Flywheel {
     this.visible = options.visible ?? true;
 
     this.width = this.outerRadius * 2 + 24;
-    this.height = (this.floorY - (this.y - this.outerRadius));
+    this.height = this.floorY - (this.y - this.outerRadius);
+
+    // Rotational physics configuration (SI angular units)
+    const minRPM = nonNegativeOrFallback(options.minRPM, FLYWHEEL_CONFIG.minRPM);
+    const maxRPM = positiveOrFallback(options.maxRPM, FLYWHEEL_CONFIG.maxRPM);
+    const initialRPM = nonNegativeOrFallback(options.initialRPM, FLYWHEEL_CONFIG.initialRPM);
+
+    this.minAngularVelocity = minRPM * RPM_TO_RAD;
+    this.maxAngularVelocity = Math.max(this.minAngularVelocity, maxRPM * RPM_TO_RAD);
+
+    const clampedInitialRPM = Math.min(Math.max(initialRPM, minRPM), maxRPM);
+    this.angularVelocity = clampedInitialRPM * RPM_TO_RAD;
+    this.angularAcceleration = 0;
+    this.angle = normalizeAngle(
+      typeof options.initialAngle === 'number' && Number.isFinite(options.initialAngle)
+        ? options.initialAngle
+        : FLYWHEEL_CONFIG.initialAngle
+    );
+
+    this.driveAcceleration = positiveOrFallback(options.angularAcceleration, FLYWHEEL_CONFIG.angularAcceleration);
+    this.rotationalInertia = positiveOrFallback(options.rotationalInertia, FLYWHEEL_CONFIG.rotationalInertia);
+    this.rotationalFriction = nonNegativeOrFallback(options.rotationalFriction, FLYWHEEL_CONFIG.rotationalFriction);
+    this.brakeDeceleration = positiveOrFallback(options.brakeDeceleration, FLYWHEEL_CONFIG.brakeDeceleration);
+    this.maxDeltaTime = positiveOrFallback(options.maxDeltaTime, FLYWHEEL_CONFIG.maxDeltaTime);
+
     this._resources = null;
+  }
+
+  /**
+   * Advances flywheel rotational physics by deltaTime seconds.
+   * @param {number} deltaTime
+   * @param {number} [throttleInput=0] - Positive to accelerate, negative to brake, 0 to coast.
+   */
+  update(deltaTime, throttleInput = 0) {
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) {
+      this.angularAcceleration = 0;
+      return;
+    }
+
+    const dt = Math.min(deltaTime, this.maxDeltaTime);
+    const throttle = throttleInput > 0 ? 1 : (throttleInput < 0 ? -1 : 0);
+
+    let netAccel = 0;
+    if (throttle > 0) {
+      const drive = this.driveAcceleration / this.rotationalInertia;
+      const drag = this.angularVelocity > 0 ? this.rotationalFriction : 0;
+      netAccel = drive - drag;
+    } else if (throttle < 0) {
+      const brake = this.brakeDeceleration / this.rotationalInertia;
+      netAccel = -(brake + this.rotationalFriction);
+    } else if (this.angularVelocity > 0) {
+      netAccel = -this.rotationalFriction;
+    }
+
+    let nextVelocity = this.angularVelocity + netAccel * dt;
+
+    if (nextVelocity <= this.minAngularVelocity) {
+      nextVelocity = this.minAngularVelocity;
+      netAccel = 0;
+    } else if (nextVelocity >= this.maxAngularVelocity) {
+      nextVelocity = this.maxAngularVelocity;
+      netAccel = 0;
+    }
+
+    this.angularAcceleration = netAccel;
+    this.angularVelocity = nextVelocity;
+    this.angle = normalizeAngle(this.angle + this.angularVelocity * dt);
+  }
+
+  /**
+   * Returns current rotation angle in radians [0, 2π).
+   * @returns {number}
+   */
+  getAngle() {
+    return this.angle;
+  }
+
+  /**
+   * Returns current angular velocity in rad/s.
+   * @returns {number}
+   */
+  getAngularVelocity() {
+    return this.angularVelocity;
+  }
+
+  /**
+   * Returns current angular acceleration in rad/s^2.
+   * @returns {number}
+   */
+  getAngularAcceleration() {
+    return this.angularAcceleration;
+  }
+
+  /**
+   * Returns RPM derived strictly from angularVelocity: RPM = angularVelocity * 60 / (2 * π).
+   * @returns {number}
+   */
+  getRPM() {
+    return this.angularVelocity * RAD_TO_RPM;
+  }
+
+  /**
+   * Returns a read-only snapshot of flywheel physics state.
+   */
+  getPhysicsState() {
+    return {
+      angle: this.angle,
+      angularVelocity: this.angularVelocity,
+      angularAcceleration: this.angularAcceleration,
+      rpm: this.getRPM(),
+      minRPM: this.minAngularVelocity * RAD_TO_RPM,
+      maxRPM: this.maxAngularVelocity * RAD_TO_RPM,
+    };
   }
 
   /**
@@ -129,7 +268,7 @@ export class Flywheel {
   }
 
   /**
-   * Renders the static flywheel assembly in 1280x720 logical coordinates.
+   * Renders stationary housing/pedestal and rotating wheel/hub/shaft components.
    * @param {CanvasRenderingContext2D} ctx
    */
   render(ctx) {
@@ -142,11 +281,19 @@ export class Flywheel {
     ctx.save();
     ctx.translate(this.x, this.y);
 
+    // Stationary housing & floor shadow
     this._drawBackMountingFrame(ctx);
     this._drawWheelRecess(ctx);
+
+    // Rotating wheel, spokes, rims, bolts, hub, and drive shaft
+    ctx.save();
+    ctx.rotate(this.angle);
     this._drawRadialSpokes(ctx);
     this._drawOuterAndInnerRims(ctx);
     this._drawCentralHubAndShaft(ctx);
+    ctx.restore();
+
+    // Stationary bearing housing, pedestal, and base plate
     this._drawBearingSupportPedestal(ctx);
 
     ctx.restore();
@@ -155,13 +302,11 @@ export class Flywheel {
   _drawBackMountingFrame(ctx) {
     const baseOffsetY = this.floorY - this.y;
 
-    // Floor contact shadow under pedestal
     ctx.fillStyle = PALETTE.shadow;
     ctx.beginPath();
     ctx.ellipse(0, baseOffsetY, 58, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rear structural mounting frame behind the wheel
     ctx.fillStyle = PALETTE.steelDark;
     ctx.strokeStyle = PALETTE.outline;
     ctx.lineWidth = 1.5;
@@ -187,7 +332,6 @@ export class Flywheel {
       ctx.save();
       ctx.rotate(angle);
 
-      // Tapered industrial spoke
       ctx.fillStyle = PALETTE.steelMid;
       ctx.strokeStyle = PALETTE.outline;
       ctx.lineWidth = 1.4;
@@ -200,7 +344,6 @@ export class Flywheel {
       ctx.fill();
       ctx.stroke();
 
-      // Center machined rib on spoke
       ctx.fillStyle = PALETTE.steelLight;
       ctx.fillRect(innerR + 4, -1.5, outerR - innerR - 8, 3);
 
@@ -213,7 +356,6 @@ export class Flywheel {
     const innerRimR = r - 14;
     const structRingR = r - 21;
 
-    // Outer heavy steel rim ring (donut via evenodd)
     ctx.fillStyle = this._resources.rimGrad;
     ctx.strokeStyle = PALETTE.outline;
     ctx.lineWidth = 2;
@@ -222,7 +364,6 @@ export class Flywheel {
     ctx.arc(0, 0, innerRimR, 0, Math.PI * 2, true);
     ctx.fill('evenodd');
 
-    // Outer & inner rim outlines
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
@@ -231,21 +372,18 @@ export class Flywheel {
     ctx.arc(0, 0, innerRimR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Machined outer bevel highlight
     ctx.strokeStyle = PALETTE.machinedRim;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(0, 0, r - 2.5, Math.PI * 0.85, Math.PI * 1.75);
     ctx.stroke();
 
-    // Inner structural ring
     ctx.strokeStyle = PALETTE.steelLight;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(0, 0, structRingR, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Perimeter fastening bolts around outer rim
     const boltRadius = r - 7;
     ctx.fillStyle = PALETTE.bolt;
     for (let i = 0; i < 12; i += 1) {
@@ -257,7 +395,6 @@ export class Flywheel {
   }
 
   _drawCentralHubAndShaft(ctx) {
-    // Central hub body
     ctx.fillStyle = this._resources.hubGrad;
     ctx.strokeStyle = PALETTE.outline;
     ctx.lineWidth = 1.6;
@@ -266,7 +403,6 @@ export class Flywheel {
     ctx.fill();
     ctx.stroke();
 
-    // Hub flange bolts
     ctx.fillStyle = PALETTE.bolt;
     for (let i = 0; i < 6; i += 1) {
       const angle = (i * Math.PI * 2) / 6;
@@ -275,7 +411,6 @@ export class Flywheel {
       ctx.fill();
     }
 
-    // Central drive shaft & keyway
     ctx.fillStyle = PALETTE.steelDark;
     ctx.beginPath();
     ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
@@ -284,7 +419,6 @@ export class Flywheel {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Static shaft keyway notch
     ctx.fillStyle = PALETTE.amberAccent;
     ctx.fillRect(-1.5, -8, 3, 4);
   }
@@ -292,7 +426,6 @@ export class Flywheel {
   _drawBearingSupportPedestal(ctx) {
     const baseOffsetY = this.floorY - this.y;
 
-    // A-frame supporting pedestal from bearing housing down to floor
     ctx.fillStyle = this._resources.pedestalGrad;
     ctx.strokeStyle = PALETTE.outline;
     ctx.lineWidth = 1.6;
@@ -305,23 +438,19 @@ export class Flywheel {
     ctx.fill();
     ctx.stroke();
 
-    // Center support web rib
     ctx.fillStyle = PALETTE.steelHighlight;
     ctx.fillRect(-3, 22, 6, baseOffsetY - 38);
 
-    // Split pillow-block bearing housing cap over hub lower/center bracket
     ctx.fillStyle = PALETTE.steelMid;
     ctx.fillRect(-20, 8, 40, 14);
     ctx.strokeRect(-20, 8, 40, 14);
 
-    // Bearing cap bolts
     ctx.fillStyle = PALETTE.bolt;
     ctx.beginPath();
     ctx.arc(-14, 15, 2, 0, Math.PI * 2);
     ctx.arc(14, 15, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Heavy floor mounting base plate & anchor bolts
     ctx.fillStyle = PALETTE.steelLight;
     ctx.fillRect(-48, baseOffsetY - 12, 96, 12);
     ctx.strokeRect(-48, baseOffsetY - 12, 96, 12);
@@ -334,4 +463,3 @@ export class Flywheel {
     }
   }
 }
-

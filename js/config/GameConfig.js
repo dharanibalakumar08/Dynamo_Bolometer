@@ -75,6 +75,8 @@ export const INPUT_CONFIG = deepFreeze({
     repositionDown: ['KeyS', 'ArrowDown'],
     repositionLeft: ['KeyA', 'ArrowLeft'],
     repositionRight: ['KeyD', 'ArrowRight'],
+    flywheelAccelerate: ['KeyE', 'BracketRight'],
+    flywheelDecelerate: ['KeyQ', 'BracketLeft'],
     spotlightToggle: ['Space'],
     pauseToggle: ['Escape', 'KeyP'],
   },
@@ -113,6 +115,12 @@ export const FLYWHEEL_CONFIG = deepFreeze({
   maxRPM: 3600, // [PROVISIONAL DEFAULT]
   nominalRPM: 1800, // [PROVISIONAL DEFAULT]
   baseAngularSpeed: 1.5, // [PROVISIONAL DEFAULT] radians/sec baseline
+  initialAngle: 0, // [PROVISIONAL DEFAULT] radians
+  angularAcceleration: 28.0, // [PROVISIONAL DEFAULT] rad/s^2 drive torque input
+  rotationalInertia: 2.5, // [PROVISIONAL DEFAULT] kg*m^2 equivalent inertia factor
+  rotationalFriction: 2.2, // [PROVISIONAL DEFAULT] rad/s^2 passive drag
+  brakeDeceleration: 36.0, // [PROVISIONAL DEFAULT] rad/s^2 active braking torque
+  maxDeltaTime: 0.05, // [PROVISIONAL DEFAULT] seconds physics step clamp
   backspinTorqueSensitivity: 1.0, // [PROVISIONAL DEFAULT]
 });
 
