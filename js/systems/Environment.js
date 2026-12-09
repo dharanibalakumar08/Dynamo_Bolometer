@@ -37,6 +37,25 @@ export class Environment {
     this.sectorLabel = options.sectorLabel ?? 'SECTOR 01 // GUIDED STARTER PIT';
     this.unitLabel = options.unitLabel ?? 'HYDRO-CHAMBER UNIT 01';
     this._cachedGradients = null;
+    this._activityTime = 0;
+  }
+
+  /**
+   * Advances dynamic turbine machinery animations while simulation is running.
+   * @param {number} deltaTime
+   */
+  update(deltaTime) {
+    if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
+    const speedByLayout = {
+      sector_00_training: 0.35,
+      sector_01_calm: 0.5,
+      sector_02_expanded: 0.9,
+      sector_03_multi_node: 1.4,
+      sector_04_dynamic_turbine: 2.4,
+      sector_05_maximum_torque: 3.2,
+    };
+    const speed = speedByLayout[this.layoutId] ?? 1.0;
+    this._activityTime += Math.min(deltaTime, 0.05) * speed;
   }
 
   /**
@@ -352,11 +371,31 @@ export class Environment {
       ctx.stroke();
     }
 
-    // Inner mechanical hub & inspection housing
+    // Inner mechanical hub & animated rotor impeller
     ctx.fillStyle = PALETTE.steelDark;
     ctx.beginPath();
     ctx.arc(cx, cy, 56, 0, Math.PI * 2);
     ctx.fill();
+
+    // Rotating turbine impeller blades inside hub
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(this._activityTime);
+    ctx.strokeStyle = PALETTE.steelHighlight;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+      ctx.lineTo(Math.cos(a) * 48, Math.sin(a) * 48);
+      ctx.stroke();
+    }
+    ctx.fillStyle = PALETTE.amberMuted;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.strokeStyle = PALETTE.steelHighlight;
     ctx.lineWidth = 2.5;
     ctx.stroke();

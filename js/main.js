@@ -233,6 +233,7 @@ function bindSystems() {
     }
 
     if (gameState.isRunning()) {
+      environment.update(timing.deltaTime);
       physicsSystem.update(timing.deltaTime, getHorizontalMoveInput(inputManager));
       collisionSystem.resolveEntityStaticCollisions('technician', physicsSystem);
       flywheel.update(timing.deltaTime, getFlywheelThrottleInput(inputManager));
