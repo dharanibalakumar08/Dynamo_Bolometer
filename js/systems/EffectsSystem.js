@@ -52,6 +52,48 @@ export class EffectsSystem {
   }
 
   /**
+   * Emits amber/red mechanical sparks during backspin torque spikes.
+   * @param {number} x
+   * @param {number} y
+   */
+  emitTorqueSparks(x, y) {
+    for (let i = 0; i < 4; i += 1) {
+      if (this._particles.length >= MAX_PARTICLES) {
+        this._particles.shift();
+      }
+      const angle = -Math.PI * (0.2 + Math.random() * 0.6);
+      const speed = 55 + Math.random() * 55;
+      this._particles.push({
+        x: x + (Math.random() - 0.5) * 16,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.35,
+        maxLife: 0.35,
+        size: 2,
+        color: i % 2 === 0 ? '#f59e0b' : '#ef4444',
+      });
+    }
+  }
+
+  /**
+   * Emits a cyan/emerald damping ring when torque stabilization is engaged.
+   * @param {number} x
+   * @param {number} y
+   */
+  emitStabilizeRing(x, y) {
+    if (this._rings.length > 10) return;
+    this._rings.push({
+      x,
+      y,
+      radius: 14,
+      maxRadius: 42,
+      alpha: 0.55,
+      color: '#34d399',
+    });
+  }
+
+  /**
    * Advances active particles and expanding rings.
    * @param {number} deltaTime
    */

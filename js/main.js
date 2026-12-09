@@ -266,10 +266,24 @@ function bindSystems() {
       if (newMappedCount > prevMappedCount) {
         const ap = bolometer.getApertureCenter();
         effectsSystem.emitCaptureBurst(ap.x, ap.y);
+        const mappedList = thermalMappingSystem.getMappedSources();
+        const latest = mappedList[mappedList.length - 1];
+        if (latest && Number.isFinite(latest.x) && Number.isFinite(latest.y)) {
+          effectsSystem.emitCaptureBurst(latest.x, latest.y);
+        }
         audioSystem.playCapture();
         progressionSystem.onSourceCaptured();
       }
       prevMappedCount = newMappedCount;
+
+      const tStateNow = torqueSystem.getState();
+      if (tStateNow.isSpiking && Math.random() < 0.25) {
+        const bp = bolometer.getPosition();
+        effectsSystem.emitTorqueSparks(bp.x, bp.y);
+      } else if (tStateNow.isStabilizing && tStateNow.torque > 5 && Math.random() < 0.15) {
+        const bp = bolometer.getPosition();
+        effectsSystem.emitStabilizeRing(bp.x, bp.y);
+      }
 
       audioSystem.update(timing.deltaTime, {
         isRunning: true,
