@@ -331,6 +331,19 @@ export class Bolometer {
   }
 
   /**
+   * Updates live thermal signal and stabilization indicator state for rendering.
+   * @param {{ signalLevel?: number, isStabilizing?: boolean }} telemetry
+   */
+  setTelemetryState(telemetry = {}) {
+    if (typeof telemetry.signalLevel === 'number' && Number.isFinite(telemetry.signalLevel)) {
+      this.signalLevel = Math.min(1, Math.max(0, telemetry.signalLevel));
+    }
+    if (typeof telemetry.isStabilizing === 'boolean') {
+      this.isStabilizing = telemetry.isStabilizing;
+    }
+  }
+
+  /**
    * Returns current bolometer drive output and operating state.
    * @returns {{ coilOutput: number, operatingState: string }}
    */
@@ -543,10 +556,37 @@ export class Bolometer {
     ctx.fillRect(4, -12, 16, 24);
     ctx.strokeRect(4, -12, 16, 24);
 
+    // Live signal-lock LED on shroud
+    const sig = this.signalLevel ?? 0;
+    ctx.fillStyle = sig >= 0.45 ? '#38bdf8' : (sig >= 0.12 ? '#f59e0b' : '#334155');
+    ctx.beginPath();
+    ctx.arc(12, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Active stabilization damper glow when KeyR is engaged
+    if (this.isStabilizing) {
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(2, -14, 20, 28);
+    }
+
     // Precision optical collection barrel
     ctx.fillStyle = this._resources.barrelGrad;
     ctx.fillRect(18, -9, len - 22, 18);
     ctx.strokeRect(18, -9, len - 22, 18);
+
+    // Subtle radiant alignment reticle ray when signal is detected
+    if (sig >= 0.12) {
+      ctx.save();
+      ctx.strokeStyle = sig >= 0.45 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(245, 158, 11, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(len + 4, 0);
+      ctx.lineTo(len + 88, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Amber alignment band on barrel
     ctx.fillStyle = PALETTE.amberAccent;

@@ -253,6 +253,10 @@ function bindSystems() {
         torqueSystem.applyExternalImpulse(elecImpact.torqueJoltRate * timing.deltaTime);
       }
       thermalDetectionSystem.update(timing.deltaTime);
+      bolometer.setTelemetryState({
+        signalLevel: thermalDetectionSystem.getThermalSignal(),
+        isStabilizing: stabilizeHeld,
+      });
       thermalScanningSystem.update(timing.deltaTime, isThermalScanInputActive(inputManager));
       thermalMappingSystem.update(timing.deltaTime);
       effectsSystem.update(timing.deltaTime);
