@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dynamo-bolometer-v1';
+const CACHE_NAME = 'dynamo-bolometer-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,7 @@ const ASSETS = [
   './js/systems/AudioSystem.js',
   './js/systems/SaveSystem.js',
   './js/systems/ProgressionSystem.js',
+  './js/systems/TutorialManager.js',
   './js/systems/UIManager.js',
   './js/entities/Technician.js',
   './js/entities/Flywheel.js',

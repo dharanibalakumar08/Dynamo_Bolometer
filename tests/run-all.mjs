@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 const tests = [
   'tests/core-simulation.test.mjs',
   'tests/training-level0.test.mjs',
+  'tests/pwa-assets.test.mjs',
 ];
 
 for (const file of tests) {
