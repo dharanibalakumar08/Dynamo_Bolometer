@@ -1,0 +1,12 @@
+{
+  "name": "dynamo-bolometer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DYNAMO BOLOMETER - Hydroelectric turbine pit thermal detection and mapping simulation.",
+  "scripts": {
+    "test": "node tests/run-all.mjs",
+    "test:core": "node tests/core-simulation.test.mjs",
+    "test:training": "node tests/training-level0.test.mjs"
+  }
+}
