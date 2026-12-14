@@ -35,7 +35,35 @@ export class UIManager {
     this._tutorialStep = 0;
 
     this._bindTouchControls();
+    this._bindMenuKeyboardNav();
     this.updateTouchVisibility();
+  }
+
+  _bindMenuKeyboardNav() {
+    if (typeof window === 'undefined' || !this.overlay) return;
+    window.addEventListener('keydown', (event) => {
+      if (this.currentScreen === UI_SCREENS.NONE) return;
+      const buttons = Array.from(this.overlay.querySelectorAll('button:not(:disabled)'));
+      if (buttons.length === 0) return;
+
+      if (event.code === 'ArrowDown' || event.code === 'ArrowRight') {
+        event.preventDefault();
+        const idx = buttons.indexOf(document.activeElement);
+        const next = buttons[(idx + 1) % buttons.length];
+        next?.focus({ preventScroll: true });
+      } else if (event.code === 'ArrowUp' || event.code === 'ArrowLeft') {
+        event.preventDefault();
+        const idx = buttons.indexOf(document.activeElement);
+        const prev = buttons[(idx - 1 + buttons.length) % buttons.length];
+        prev?.focus({ preventScroll: true });
+      } else if (event.code === 'Escape') {
+        const backBtn = this.overlay.querySelector('[data-action="back"], [data-action="resume"], [data-action="skip-intro"]');
+        if (backBtn && !backBtn.disabled) {
+          event.preventDefault();
+          backBtn.click();
+        }
+      }
+    });
   }
 
   _playClick() {
@@ -71,6 +99,8 @@ export class UIManager {
     this.updateTouchVisibility();
     this.overlay.innerHTML = this._renderScreenHTML(screen, payload);
     this._attachScreenHandlers(screen, payload);
+    const firstBtn = this.overlay.querySelector('button.btn-primary:not(:disabled)') || this.overlay.querySelector('button:not(:disabled)');
+    firstBtn?.focus?.({ preventScroll: true });
   }
 
   getCurrentScreen() {
