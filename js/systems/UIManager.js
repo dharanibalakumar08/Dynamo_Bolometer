@@ -88,6 +88,10 @@ export class UIManager {
 
     if (!this.overlay) return;
 
+    if (screen !== UI_SCREENS.NONE) {
+      this._releaseAllTouchKeys();
+    }
+
     if (screen === UI_SCREENS.NONE) {
       this.overlay.classList.add('is-hidden');
       this.overlay.innerHTML = '';
@@ -120,6 +124,15 @@ export class UIManager {
     this.touchControls.classList.toggle('is-hidden', !shouldShow);
   }
 
+  _releaseAllTouchKeys() {
+    if (!this.touchControls || !this.deps.inputManager) return;
+    this.touchControls.querySelectorAll('[data-key]').forEach((btn) => {
+      const code = btn.getAttribute('data-key');
+      if (code) this.deps.inputManager.setVirtualKey(code, false);
+      btn.classList.remove('is-active');
+    });
+  }
+
   _bindTouchControls() {
     if (!this.touchControls) return;
     const input = this.deps.inputManager;
@@ -130,6 +143,7 @@ export class UIManager {
       const code = btn.getAttribute('data-key');
       const down = (e) => {
         e.preventDefault();
+        btn.setPointerCapture?.(e.pointerId);
         this.deps.audioSystem?.unlock?.();
         input.setVirtualKey(code, true);
         btn.classList.add('is-active');
@@ -142,7 +156,7 @@ export class UIManager {
       btn.addEventListener('pointerdown', down);
       btn.addEventListener('pointerup', up);
       btn.addEventListener('pointercancel', up);
-      btn.addEventListener('pointerleave', up);
+      btn.addEventListener('lostpointercapture', up);
     });
 
     const pauseBtn = this.touchControls.querySelector('[data-action="pause"]');

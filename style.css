@@ -394,7 +394,9 @@ body {
   color: var(--text-primary);
   border: 1px solid var(--border-industrial);
   border-radius: 3px;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .touch-btn.is-active {
@@ -576,5 +578,12 @@ body {
   }
   .tutorial-prompt {
     font-size: 0.75rem;
+  }
+  .touch-controls {
+    inset: auto 6px 54px 6px;
+  }
+  .touch-btn {
+    font-size: 0.64rem;
+    padding: 7px 8px;
   }
 }
