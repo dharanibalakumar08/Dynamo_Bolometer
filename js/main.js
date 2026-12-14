@@ -428,7 +428,10 @@ async function initializeApplication() {
     });
     thermalDetectionSystem = new ThermalDetectionSystem(bolometer, bolometerDriveSystem, thermalSourceManager, THERMAL_CONFIG.detection);
     thermalScanningSystem = new ThermalScanningSystem(thermalDetectionSystem, bolometerDriveSystem, thermalSourceManager, THERMAL_CONFIG.scanning);
-    thermalMappingSystem = new ThermalMappingSystem(thermalScanningSystem, thermalSourceManager, THERMAL_CONFIG.mapping);
+    thermalMappingSystem = new ThermalMappingSystem(thermalScanningSystem, thermalSourceManager, {
+      ...THERMAL_CONFIG.mapping,
+      bolometer,
+    });
     spotlightSystem = new SpotlightSystem(bolometer, {
       enabled: SPOTLIGHT_CONFIG.enabled,
       maxRange: SPOTLIGHT_CONFIG.maxRange,

@@ -35,6 +35,7 @@ export class ThermalMappingSystem {
 
     this.scanningSystem = scanningSystem;
     this.thermalSourceManager = thermalSourceManager;
+    this.bolometer = options.bolometer ?? null;
 
     const cfg = THERMAL_CONFIG.mapping;
     this.panelWidth = options.panelWidth ?? cfg.panelWidth;
@@ -267,6 +268,27 @@ export class ThermalMappingSystem {
     ctx.arc(turb.x, turb.y, mapRect.height * 0.22, 0, Math.PI * 2);
     ctx.stroke();
 
+    // Live bolometer carriage & aim direction on schematic map
+    if (this.bolometer && typeof this.bolometer.getPosition === 'function') {
+      const bPos = this.bolometer.getPosition();
+      const bAngle = this.bolometer.getOrientation?.() ?? -Math.PI * 0.5;
+      const bp = this.worldToMap(bPos.x, bPos.y, mapRect);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(bp.x, bp.y);
+      ctx.lineTo(bp.x + Math.cos(bAngle) * 58, bp.y + Math.sin(bAngle) * 58);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Render ONLY captured/mapped thermal sources
     for (const src of this._mappedSources.values()) {
       const pt = this.worldToMap(src.x, src.y, mapRect);
@@ -295,12 +317,16 @@ export class ThermalMappingSystem {
       ctx.fillText(`${src.sourceId} (${src.temperatureC}°C)`, pt.x, pt.y - 10);
     }
 
-    // Footer status
+    // Footer status + category legend
     ctx.fillStyle = '#8b9bb0';
     ctx.font = '11px Consolas, "Courier New", monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`REMAINING UNMAPPED SOURCES: ${this.getRemainingCount()}`, px + 18, py + ph - 18);
+    ctx.fillText(`REMAINING UNMAPPED: ${this.getRemainingCount()}`, px + 18, py + ph - 18);
+
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.fillText('◆ BEARING   ■ ELECTRICAL   ● PIPE/SHAFT   • SENSOR', px + pw - 18, py + ph - 18);
 
     ctx.restore();
   }
