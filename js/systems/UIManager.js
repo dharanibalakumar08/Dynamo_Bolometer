@@ -195,6 +195,15 @@ export class UIManager {
 
       case UI_SCREENS.LEVEL_SELECT: {
         const levels = lm?.getAllLevels?.() ?? [];
+        const trainingBadge = saved.tutorialCompleted ? 'CERTIFIED' : 'RECOMMENDED';
+        const trainingRow = `
+          <div class="level-row">
+            <div class="level-meta">
+              <div class="level-name">LEVEL 0: Training Simulation <span class="diff-pill diff-easy">Training</span></div>
+              <div class="level-desc">2 Training Sources · ${trainingBadge}</div>
+            </div>
+            <button class="btn-industrial btn-sm" data-action="start-level-0">${saved.tutorialCompleted ? 'REPLAY' : 'LAUNCH'}</button>
+          </div>`;
         const rows = levels.map((lvl) => {
           const unlocked = lm.isLevelUnlocked(lvl.id);
           const completed = lm.isLevelCompleted(lvl.id);
@@ -213,7 +222,7 @@ export class UIManager {
           <div class="menu-card wide-card">
             <div class="menu-tag">TURBINE PIT CAMPAIGN</div>
             <h2 class="menu-heading">SELECT CHAMBER</h2>
-            <div class="level-list">${rows}</div>
+            <div class="level-list">${trainingRow}${rows}</div>
             <div class="menu-actions"><button class="btn-industrial" data-action="back">BACK</button></div>
           </div>`;
       }
@@ -390,6 +399,8 @@ export class UIManager {
       case UI_SCREENS.VICTORY: {
         const evalData = payload || {};
         const unlocked = prog?.getUnlockedAchievements?.() ?? [];
+        const bestTimes = [1, 2, 3, 4, 5].reduce((acc, id) => acc + (saved.bestRecords?.[id]?.timeSec ?? 0), 0);
+        const totalTimeLabel = bestTimes > 0 ? `${Math.round(bestTimes * 10) / 10}s` : `${evalData.timeSec ?? '--'}s`;
         return `
           <div class="menu-card wide-card">
             <div class="menu-tag">ALL FIVE TURBINE CHAMBERS MAPPED</div>
@@ -398,6 +409,7 @@ export class UIManager {
             <div class="stat-summary">
               <div><span>Final Level Rating</span><strong class="rating-badge">${evalData.rating ?? 'A'}</strong></div>
               <div><span>Total Sources Mapped</span><strong>20 / 20</strong></div>
+              <div><span>Total Campaign Time</span><strong>${totalTimeLabel}</strong></div>
               <div><span>Achievements Earned</span><strong>${unlocked.length} / ${ACHIEVEMENTS.length}</strong></div>
             </div>
             <div class="menu-actions">
