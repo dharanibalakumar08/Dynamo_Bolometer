@@ -67,11 +67,16 @@ export class Renderer {
    * @returns {CanvasRenderingContext2D}
    */
   _initContext(canvas) {
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     if (!context) {
       throw new Error('Renderer: Unable to acquire 2D rendering context.');
     }
     return context;
+  }
+
+  /** @returns {number} */
+  getFps() {
+    return this.fps;
   }
 
   /**

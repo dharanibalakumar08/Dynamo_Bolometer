@@ -226,6 +226,9 @@ export class GameHUD {
    * Returns a read-only copy of current HUD telemetry values.
    */
   getDisplayData() {
+    if (typeof structuredClone === 'function') {
+      return structuredClone(this._displayData);
+    }
     return JSON.parse(JSON.stringify(this._displayData));
   }
 
