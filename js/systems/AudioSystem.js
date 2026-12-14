@@ -25,6 +25,8 @@ export class AudioSystem {
 
     this._pingTimer = 0;
     this._warnTimer = 0;
+    this._wasSpiking = false;
+    this._wasRecovering = false;
   }
 
   /**
@@ -141,7 +143,15 @@ export class AudioSystem {
       this._pingTimer = 0;
     }
 
-    // Torque warning pulse
+    // Torque warning pulse + one-shot spike & recovery lock transitions
+    if (torqueWarning === 'CRITICAL' && !this._wasSpiking) {
+      this._wasSpiking = true;
+      this.playTorqueSpikeAlert();
+    } else if (torqueWarning === 'NOMINAL' && this._wasSpiking) {
+      this._wasSpiking = false;
+      this.playStabilizeLock();
+    }
+
     if (torqueWarning === 'CRITICAL' || torqueWarning === 'WARNING') {
       this._warnTimer += deltaTime;
       const warnInterval = torqueWarning === 'CRITICAL' ? 0.38 : 0.95;
@@ -165,6 +175,16 @@ export class AudioSystem {
 
   playStabilize() {
     this._playTone(340, 0.1, 'triangle', 0.08);
+  }
+
+  playTorqueSpikeAlert() {
+    this._playTone(440, 0.08, 'sawtooth', 0.1);
+    setTimeout(() => this._playTone(290, 0.12, 'sawtooth', 0.1), 90);
+  }
+
+  playStabilizeLock() {
+    this._playTone(440, 0.07, 'sine', 0.09);
+    setTimeout(() => this._playTone(660, 0.12, 'sine', 0.09), 75);
   }
 
   playLevelComplete() {
