@@ -248,6 +248,16 @@ export class Flywheel {
   }
 
   /**
+   * Sets normalized backspin torque stress [0..1] for visual feedback.
+   * @param {number} ratio
+   */
+  setTorqueStress(ratio) {
+    this._torqueRatio = typeof ratio === 'number' && Number.isFinite(ratio)
+      ? Math.min(1, Math.max(0, ratio))
+      : 0;
+  }
+
+  /**
    * Lazily caches metallic gradients to avoid per-frame allocations.
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -306,6 +316,23 @@ export class Flywheel {
 
     // Stationary bearing housing, pedestal, and base plate
     this._drawBearingSupportPedestal(ctx);
+
+    // Dynamo coil energization ring at operating RPM & torque stress ring
+    const rpmRatio = this.maxRPM > 0 ? Math.min(1, Math.max(0, this.getRPM() / this.maxRPM)) : 0;
+    if (rpmRatio > 0.2) {
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.12 + rpmRatio * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.outerRadius + 4, -Math.PI * 0.85, -Math.PI * 0.85 + Math.PI * 1.7 * rpmRatio);
+      ctx.stroke();
+    }
+    if ((this._torqueRatio ?? 0) >= 0.6) {
+      ctx.strokeStyle = this._torqueRatio >= 0.8 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

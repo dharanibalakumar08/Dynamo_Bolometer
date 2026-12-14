@@ -241,6 +241,8 @@ function bindSystems() {
 
       const stabilizeHeld = isTorqueStabilizeHeld(inputManager);
       torqueSystem.update(timing.deltaTime, stabilizeHeld);
+      const tStateLive = torqueSystem.getState();
+      flywheel.setTorqueStress((tStateLive.torque ?? 0) / (tStateLive.maxTorque || 100));
       if (inputManager.isKeyPressed('KeyR')) {
         audioSystem.playStabilize();
       }
